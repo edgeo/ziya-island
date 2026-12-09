@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "assets": {
+    "56794ab7-03fe-4f8c-8b41-d11ace8d0137": {
+      "name": "codex-c766635b443d0422328fe538.png",
+      "path": ".ohmygame/media/generated/codex-c766635b443d0422328fe538.png",
+      "origin": "generated",
+      "purpose": "asset",
+      "prompt": "Use case: illustration-story. Production asset for a calm Chinese character learning game for children aged 4–7. A single adorable plump ivory-white bunny learning companion, sitting with an open little mint-green book in its lap, tiny warm orange carrot-shaped bookmark, upright soft rounded ears, warm rosy cheeks, tiny dark green eyes, joyful quiet smile. Two small soft sage leaves near its feet. Elegant simple children's picture-book illustration, clean organic shapes with a delicate paper grain and softly shaded edges, confident restrained editorial illustration. Front three-quarter view, full body, compact centered composition with generous empty margins, strong readable silhouette at small sizes. Color palette ivory, sage, muted mint and a little apricot. No scene, no background, real transparent alpha background. No typography, letters, numbers, logos, watermark or borders."
+    },
+    "fa0d451b-9627-4b65-b6b4-76140b4ad5a0": {
+      "name": "reading-bunny.png",
+      "path": "public/assets/reading-bunny.png"
+    }
+  }
+}

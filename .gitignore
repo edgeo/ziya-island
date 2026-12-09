@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.local
+test-results/
+public/strokes/
+src/data/stroke-characters.json

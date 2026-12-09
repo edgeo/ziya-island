@@ -1,0 +1,27 @@
+{
+  "name": "ziya-island",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:strokes": "node scripts/prepare-strokes.mjs",
+    "predev": "npm run prepare:strokes",
+    "dev": "vite",
+    "prebuild": "npm run prepare:strokes",
+    "build": "vite build",
+    "pretest": "npm run prepare:strokes",
+    "test": "node --test src/lib/*.test.js"
+  },
+  "dependencies": {
+    "hanzi-writer": "^3.7.3",
+    "hanzi-writer-data": "^2.0.1",
+    "lucide-react": "^0.468.0",
+    "pinyin-pro": "^3.27.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "vite": "^6.0.7"
+  }
+}

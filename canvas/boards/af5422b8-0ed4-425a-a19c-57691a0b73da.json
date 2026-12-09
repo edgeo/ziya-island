@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "nodes": [
+    {
+      "id": "document-41aab0cd",
+      "type": "document",
+      "position": {
+        "x": 96,
+        "y": 96
+      },
+      "data": {
+        "documentId": "163d45cf-ee6f-4ca4-bf4d-7ac188ccecab"
+      },
+      "title": "字芽岛 · 游戏设计与验收"
+    },
+    {
+      "id": "asset-4df9b8ae",
+      "type": "asset",
+      "position": {
+        "x": 656,
+        "y": 96
+      },
+      "data": {
+        "assetId": "fa0d451b-9627-4b65-b6b4-76140b4ad5a0",
+        "mediaType": "image"
+      },
+      "title": "制作素材 · 抱书小兔",
+      "description": "内置图像工具生成的透明 PNG，已实际检查。用于学习欢迎区与通关结果，游戏从 public/assets/reading-bunny.png 打包。生成提示：圆润白兔坐着抱薄荷绿书，胡萝卜书签，象牙白、鼠尾草绿与杏色儿童绘本插画，透明背景，无文字。"
+    },
+    {
+      "id": "file-c7beb168",
+      "type": "file",
+      "position": {
+        "x": 1216,
+        "y": 96
+      },
+      "data": {
+        "path": "src/data/characters.json"
+      },
+      "title": "字库数据 · 独立 JSON",
+      "description": "60 个基础汉字及拼音、常用词、适龄释义。新增记录即可参与玩法。"
+    }
+  ],
+  "edges": [],
+  "id": "af5422b8-0ed4-425a-a19c-57691a0b73da"
+}

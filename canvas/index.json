@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "boards": [
+    {
+      "id": "af5422b8-0ed4-425a-a19c-57691a0b73da",
+      "name": "Untitled"
+    }
+  ],
+  "documents": [
+    {
+      "id": "163d45cf-ee6f-4ca4-bf4d-7ac188ccecab",
+      "title": "字芽岛 · 游戏设计与验收"
+    }
+  ],
+  "mainDocumentId": "163d45cf-ee6f-4ca4-bf4d-7ac188ccecab"
+}
