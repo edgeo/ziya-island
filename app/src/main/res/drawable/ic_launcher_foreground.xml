@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Sprout/bud motif from vite-project/public/favicon.svg, scaled 64 -> 56
+         (x0.875) and centred in the 108dp adaptive-icon viewport (offset 26).
+         Lives inside the 66dp safe zone; monochrome reuses this silhouette. -->
+    <path
+        android:fillColor="#DFEDBB"
+        android:pathData="M54,68.875V52.25M53.125,56.625C39.125,57.5 36.5,46.125 38.25,40c12.25,-0.875 20.125,5.25 14.875,16.625Zm1.75,-5.25C54,40.875 61.875,35.625 71.5,37.375c0.875,9.625 -6.125,16.625 -16.625,14Z"
+        android:strokeColor="#DFEDBB"
+        android:strokeWidth="2.625"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

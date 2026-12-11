@@ -1,0 +1,264 @@
+{
+  "pinyinVersion": "3.29.5",
+  "pinyinCharacters": 9565,
+  "pinyinPhrases": 4351,
+  "missingPinyin": [
+    "㐆",
+    "㐌",
+    "㐬",
+    "㐭",
+    "㐱",
+    "㒸",
+    "㒼",
+    "㓞",
+    "㔾",
+    "㕡",
+    "㝵",
+    "㠯",
+    "㡭",
+    "㢆",
+    "㢟",
+    "㣎",
+    "㥯",
+    "㧜",
+    "㲋",
+    "㳄",
+    "㼌",
+    "㿽",
+    "䍃",
+    "䕭",
+    "䙴",
+    "䜌",
+    "䠀",
+    "䧹",
+    "䰾",
+    "䴉",
+    "龥",
+    "龶",
+    "龹",
+    "龺"
+  ],
+  "samples": {
+    "行": [
+      "xíng",
+      "háng",
+      "hàng",
+      "héng"
+    ],
+    "孩子": [
+      "hái",
+      "zi"
+    ],
+    "银行": [
+      "yín",
+      "háng"
+    ],
+    "重庆": [
+      "chóng",
+      "qìng"
+    ]
+  },
+  "validation": {
+    "readingsCompared": 9565,
+    "phrasesCompared": 4351,
+    "primaryReorders": [
+      "了"
+    ],
+    "representativeCases": [
+      {
+        "word": "行走",
+        "expected": [
+          "xíng",
+          "zǒu"
+        ],
+        "fixedPhrase": true
+      },
+      {
+        "word": "银行",
+        "expected": [
+          "yín",
+          "háng"
+        ],
+        "fixedPhrase": true
+      },
+      {
+        "word": "孩子",
+        "expected": [
+          "hái",
+          "zi"
+        ],
+        "fixedPhrase": true
+      },
+      {
+        "word": "重庆",
+        "expected": [
+          "chóng",
+          "qìng"
+        ],
+        "fixedPhrase": true
+      },
+      {
+        "word": "长大",
+        "expected": [
+          "zhǎng",
+          "dà"
+        ],
+        "fixedPhrase": true
+      },
+      {
+        "word": "音乐",
+        "expected": [
+          "yīn",
+          "yuè"
+        ],
+        "fixedPhrase": true
+      },
+      {
+        "word": "一天",
+        "expected": [
+          "yī",
+          "tiān"
+        ],
+        "fixedPhrase": true
+      },
+      {
+        "word": "不是",
+        "expected": [
+          "bù",
+          "shì"
+        ],
+        "fixedPhrase": false
+      },
+      {
+        "word": "一只",
+        "expected": [
+          "yī",
+          "zhī"
+        ],
+        "fixedPhrase": false
+      },
+      {
+        "word": "春天",
+        "expected": [
+          "chūn",
+          "tiān"
+        ],
+        "fixedPhrase": false
+      },
+      {
+        "word": "春风",
+        "expected": [
+          "chūn",
+          "fēng"
+        ],
+        "fixedPhrase": false
+      }
+    ],
+    "dictionaryTestSemantics": [
+      "行 supports xíng/háng",
+      "行走 accepts xíng; 银行 rejects xíng",
+      "孩子 rejects zǐ (neutral zi)",
+      "𰻞 has no usable reading"
+    ],
+    "builtInCharacters": 60,
+    "builtInWordOccurrences": 120,
+    "changedReadingArrays": 1,
+    "changedPhraseArrays": 68,
+    "remainingDifferences": [
+      {
+        "word": "银行行长",
+        "fixed": [
+          "yín",
+          "xíng",
+          "xíng",
+          "cháng"
+        ],
+        "engine": [
+          "yín",
+          "háng",
+          "háng",
+          "zhǎng"
+        ]
+      },
+      {
+        "word": "重庆银行",
+        "fixed": [
+          "zhòng",
+          "qìng",
+          "yín",
+          "xíng"
+        ],
+        "engine": [
+          "chóng",
+          "qìng",
+          "yín",
+          "háng"
+        ]
+      },
+      {
+        "word": "音乐老师",
+        "fixed": [
+          "yīn",
+          "lè",
+          "lǎo",
+          "shī"
+        ],
+        "engine": [
+          "yīn",
+          "yuè",
+          "lǎo",
+          "shī"
+        ]
+      },
+      {
+        "word": "长大以后",
+        "fixed": [
+          "cháng",
+          "dà",
+          "yǐ",
+          "hòu"
+        ],
+        "engine": [
+          "zhǎng",
+          "dà",
+          "yǐ",
+          "hòu"
+        ]
+      },
+      {
+        "word": "孩子们",
+        "fixed": [
+          "hái",
+          "zǐ",
+          "men"
+        ],
+        "engine": [
+          "hái",
+          "zi",
+          "men"
+        ]
+      }
+    ],
+    "scope": "Representative pronunciation semantics from dictionary.test.js plus no-sandhi probes; not the complete Vite test suite or Kotlin/Gradle tests. Fixed lookup + first-reading fallback cannot reproduce contextual segmentation for arbitrary 2–6-character inputs."
+  },
+  "resourcePreservation": {
+    "unchangedSha256Files": 55,
+    "scope": "52 story PNGs, reading_bunny.png, strokes.zip, stroke-characters.json; hashes compared before/after pinyin-only copy; none regenerated"
+  },
+  "provenance": {
+    "previousReport": "report-original.json",
+    "dependencyDirectory": "TEMP/ziya-offline-assets-20261209",
+    "package": {
+      "version": "3.29.5",
+      "resolved": "https://registry.npmjs.org/pinyin-pro/-/pinyin-pro-3.29.5.tgz",
+      "integrity": "sha512-Fk5YoRmtdHqJWqAuzYVG/NzvzeCbaG+ZEwbY6Nbps3QAIrvQQEtcm49frcyCM8i2b5najnzPDtYqrHRYTTiuwQ==",
+      "license": "MIT"
+    },
+    "gradleRun": false,
+    "gitOperations": false
+  },
+  "outputSha256": {
+    "pinyin-readings.json": "725d4f3861adcc16bfa19b637800593e7ab4b07334e1676fe45eff8617f1d86c",
+    "pinyin-phrases.json": "d26aa73a3aca9ec8a732066da6aa38cf388bc6b186113207d58648ea27aac2a6"
+  }
+}

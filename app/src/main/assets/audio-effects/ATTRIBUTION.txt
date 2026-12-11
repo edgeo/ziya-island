@@ -1,0 +1,59 @@
+ZIYA ANDROID — ADDITIONAL OFFLINE AUDIO
+
+Historical stroke-instruction provenance (assets/voice; describes the original
+clip, not any later coordinated voice replacement):
+Text: 从圆点出发，顺着箭头写。
+UTF-8 text SHA-256 / filename:
+fd59472ca3469fbbb5c2cf364e7a19fbbbf718f81d3a63384ff6be4ca1c8c79c.mp3
+MP3 bytes SHA-256: 0fb333917e9b4b75beb4e0c943421710ade5c105951c418238b9db0be893798e
+Generated with gTTS 2.5.4, lang='zh-CN', tld='com', normal speed (slow=False),
+using the same Google Translate Mandarin synthesis approach as the existing clips.
+Only the exact fixed text above was submitted to the synthesis service for this addition.
+gTTS is MIT-licensed tooling; its license does not license Google-generated audio.
+No additional third-party audio license is asserted. Existing audio attribution
+is retained in assets/attribution.txt. Runtime playback is entirely offline.
+Verified MPEG Layer III metadata: 32,256 bytes, 4.032 seconds, 24,000 Hz, mono.
+The original MP3 and original three WAVs passed full FFmpeg decoding with no errors
+(imageio-ffmpeg 0.6.0 tool distribution, temporary tooling outside the repository).
+
+Effects (this directory):
+correct.wav: two rising notes, E5/A5, 0.360 seconds.
+character_complete.wav: original E5/A5/E6 pluck/bell celebration, 0.800 seconds.
+Replaced the previous 0.610-second C5/E5/C6 effect; synthesized locally with
+Python standard library only. No external melody or audio was copied.
+treasure.wav: G5/B5/D6/G6 sparkle, 0.730 seconds.
+Original mathematical sound synthesis for this project; no recordings, samples,
+external instruments, provider requests, or third-party audio were used.
+These three generated effects are dedicated to the public domain under CC0 1.0:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Reproduction for unchanged correct.wav and treasure.wav (Python stdlib only):
+22,050 Hz, mono, signed little-endian PCM16 WAV (wave/struct/math).
+For each note (start seconds, frequency Hz, length seconds):
+correct: (0,659.25,.16), (.11,880,.22)
+treasure: (0,783.99,.25), (.10,987.77,.28), (.20,1174.66,.30), (.32,1567.98,.38)
+Duration = max(start+length)+.03; frame count = round(duration*22050).
+For each frame t=i/22050 sum the notes with u=t-start in [0,length):
+ .24 * min(u/.009,1) * (1-u/length)^2 *
+ (sin(2*pi*frequency*u) + .12*sin(2*pi*frequency*2*u)).
+Clamp sum to [-1,1], multiply by 32767 and round to integer.
+Attack/release envelopes avoid clicks; playback uses SoundPool at 55% gain.
+
+Reproduction for replacement character_complete.wav (Python stdlib only):
+22,050 Hz, mono, signed little-endian PCM16 WAV; exactly 17,640 frames (0.800s).
+Notes (start seconds, frequency Hz, length seconds, gain):
+(0,659.255,.46,.26), (.115,880,.48,.23), (.235,1318.51,.535,.20).
+For each frame t=i/22050, sum notes with u=t-start in [0,length):
+ gain * sin(min(u/.006,1)*pi/2)^2 * (1-u/length)^2 *
+ (sin(2*pi*frequency*u)*exp(-3.5*u)
+  + .28*sin(2*pi*frequency*2.003*u)*exp(-11*u)
+  + .12*sin(2*pi*frequency*3.997*u)*exp(-19*u)).
+Multiply by 32767 and round to integer; pack little-endian signed 16-bit.
+Soft 6ms attack, smoothly decaying partials and a silent tail avoid clicks.
+Measured absolute PCM peak: 0.309885 full scale, no clipping; first and last
+samples are zero. SoundPool retains its existing 55% playback gain.
+
+WAV SHA-256:
+correct.wav: 2100835c563cea1f6c33ab9184107674708e2b4d2b20708f1faeca4b3c171d3b
+character_complete.wav: cbad9478cca88ef81703512a5e866c427549b708a4a5f412c6d3f33052dead2e
+treasure.wav: e6d2a3d76ac36941f264ceadf7dd22e210b31c4dd33dcac03f42cc64b9c8f3a0

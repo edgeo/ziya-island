@@ -1,0 +1,8 @@
+# Python 3.13, Windows x64; build-time tools only, not Android dependencies.
+sherpa-onnx==1.12.40
+sherpa-onnx-core==1.12.40
+numpy==2.2.6
+soundfile==0.13.1
+imageio-ffmpeg==0.6.0
+cffi==2.1.1
+pycparser==3.12
