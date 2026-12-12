@@ -34,7 +34,7 @@ class TodayNavigationTest {
             compose.onNodeWithTag("kid-home").assertExists()
 
             compose.onNodeWithTag("kid-settings").performClick()
-            compose.onNodeWithText("设置 · 内容更新").assertExists()
+            compose.onNodeWithText("家长设置").assertExists()
             compose.onNodeWithText("关闭").performClick()
             compose.onNodeWithTag("kid-home").assertExists()
         }
