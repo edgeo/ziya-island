@@ -569,6 +569,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                                     Modifier.fillMaxSize().background(KidCream).testTag("lesson-step-4"),
                                 ) {
                                     val wide = maxWidth > maxHeight
+                                    val writingHeight = (maxHeight - 24.dp).coerceAtLeast(360.dp)
                                     val card = @Composable {
                                         KidCard {
                                             Text(entry.pinyin, color = KidGreen, fontSize = 26.sp,
@@ -584,7 +585,8 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                                                 val p = store.progress
                                                 save(p.copy(traced = p.traced + entry.char))
                                             }
-                                        }, modifier = Modifier.fillMaxWidth(), onReset = {
+                                        }, modifier = Modifier.fillMaxWidth()
+                                            .then(if (wide) Modifier.heightIn(max = writingHeight) else Modifier), onReset = {
                                             val now = session
                                             if (page == GameRoute.Lesson && now?.id == s.id && now.step == 3) {
                                                 session = now.copy(writingComplete = false)

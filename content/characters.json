@@ -1,0 +1,1102 @@
+[
+  {
+    "category": "nature",
+    "char": "日",
+    "meaning": "天上发光发热的太阳。",
+    "pinyin": "rì",
+    "words": [
+      "日出",
+      "日光"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "月",
+    "meaning": "夜空中常能看见的月亮。",
+    "pinyin": "yuè",
+    "words": [
+      "月光",
+      "月牙"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "山",
+    "meaning": "地面上高高隆起的地方。",
+    "pinyin": "shān",
+    "words": [
+      "高山",
+      "山水"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "水",
+    "meaning": "能用来喝、洗东西的透明液体。",
+    "pinyin": "shuǐ",
+    "words": [
+      "河水",
+      "水果"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "火",
+    "meaning": "东西燃烧时发出的光和热。",
+    "pinyin": "huǒ",
+    "words": [
+      "火光",
+      "火山"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "木",
+    "meaning": "树，也指能用来做家具的木头。",
+    "pinyin": "mù",
+    "words": [
+      "木头",
+      "树木"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "土",
+    "meaning": "地面上能让花草扎根的泥土。",
+    "pinyin": "tǔ",
+    "words": [
+      "泥土",
+      "土地"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "天",
+    "meaning": "抬头看见的天空，也用来表示一天。",
+    "pinyin": "tiān",
+    "words": [
+      "天空",
+      "今天"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "云",
+    "meaning": "飘在天空中，由许多小水滴或小冰晶组成。",
+    "pinyin": "yún",
+    "words": [
+      "白云",
+      "云朵"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "雨",
+    "meaning": "从云里落到地面上的小水滴。",
+    "pinyin": "yǔ",
+    "words": [
+      "雨水",
+      "下雨"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "门",
+    "meaning": "房屋或院子里供人进出的地方。",
+    "pinyin": "mén",
+    "words": [
+      "大门",
+      "门口"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "车",
+    "meaning": "有轮子，能载人或运东西的交通工具。",
+    "pinyin": "chē",
+    "words": [
+      "汽车",
+      "火车"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "衣",
+    "meaning": "穿在身上，用来保暖和保护身体的衣服。",
+    "pinyin": "yī",
+    "words": [
+      "衣服",
+      "上衣"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "食",
+    "meaning": "吃的东西，也有吃东西的意思。",
+    "pinyin": "shí",
+    "words": [
+      "食物",
+      "粮食"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "米",
+    "meaning": "稻谷去掉外壳后得到的小颗粒，能煮成饭。",
+    "pinyin": "mǐ",
+    "words": [
+      "大米",
+      "米饭"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "果",
+    "meaning": "植物结出的果实，有些可以吃。",
+    "pinyin": "guǒ",
+    "words": [
+      "水果",
+      "苹果"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "书",
+    "meaning": "把文字和图画装订在一起，供人阅读的本子。",
+    "pinyin": "shū",
+    "words": [
+      "书本",
+      "读书"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "笔",
+    "meaning": "用来写字或画画的工具。",
+    "pinyin": "bǐ",
+    "words": [
+      "毛笔",
+      "铅笔"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "杯",
+    "meaning": "用来装水等饮料的小容器。",
+    "pinyin": "bēi",
+    "words": [
+      "水杯",
+      "茶杯"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "灯",
+    "meaning": "能发光，帮助我们照亮周围的用具。",
+    "pinyin": "dēng",
+    "words": [
+      "电灯",
+      "灯光"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "人",
+    "meaning": "会说话、会思考的我们和身边的伙伴。",
+    "pinyin": "rén",
+    "words": [
+      "人们",
+      "家人"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "口",
+    "meaning": "嘴巴，用来吃东西和说话。",
+    "pinyin": "kǒu",
+    "words": [
+      "门口",
+      "人口"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "手",
+    "meaning": "手臂前端能拿东西、做事情的部分。",
+    "pinyin": "shǒu",
+    "words": [
+      "小手",
+      "手心"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "足",
+    "meaning": "脚，帮助我们站立和走路。",
+    "pinyin": "zú",
+    "words": [
+      "足球",
+      "手足"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "目",
+    "meaning": "眼睛，用来观察身边的事物。",
+    "pinyin": "mù",
+    "words": [
+      "目光",
+      "耳目"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "耳",
+    "meaning": "头两边用来听声音的器官。",
+    "pinyin": "ěr",
+    "words": [
+      "耳朵",
+      "木耳"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "头",
+    "meaning": "身体最上面的部分，有眼睛、鼻子和嘴巴。",
+    "pinyin": "tóu",
+    "words": [
+      "头发",
+      "点头"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "心",
+    "meaning": "身体里不停跳动的心脏，也用来表示心情。",
+    "pinyin": "xīn",
+    "words": [
+      "开心",
+      "爱心"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "父",
+    "meaning": "爸爸，父亲的意思。",
+    "pinyin": "fù",
+    "words": [
+      "父亲",
+      "父母"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "母",
+    "meaning": "妈妈，母亲的意思。",
+    "pinyin": "mǔ",
+    "words": [
+      "母亲",
+      "父母"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "一",
+    "meaning": "表示一个的数量，比如一个苹果。",
+    "pinyin": "yī",
+    "words": [
+      "一天",
+      "一年"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "二",
+    "meaning": "表示两个的数量，比一多一个。",
+    "pinyin": "èr",
+    "words": [
+      "二月",
+      "二十"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "三",
+    "meaning": "表示三个的数量，比二多一个。",
+    "pinyin": "sān",
+    "words": [
+      "三月",
+      "三天"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "四",
+    "meaning": "表示四个的数量，比三多一个。",
+    "pinyin": "sì",
+    "words": [
+      "四季",
+      "四月"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "五",
+    "meaning": "表示五个的数量，和一只手的手指一样多。",
+    "pinyin": "wǔ",
+    "words": [
+      "五官",
+      "五月"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "六",
+    "meaning": "表示六个的数量，比五多一个。",
+    "pinyin": "liù",
+    "words": [
+      "六月",
+      "六个"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "七",
+    "meaning": "表示七个的数量，比六多一个。",
+    "pinyin": "qī",
+    "words": [
+      "七月",
+      "七天"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "八",
+    "meaning": "表示八个的数量，比七多一个。",
+    "pinyin": "bā",
+    "words": [
+      "八月",
+      "八方"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "九",
+    "meaning": "表示九个的数量，比八多一个。",
+    "pinyin": "jiǔ",
+    "words": [
+      "九月",
+      "九天"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "十",
+    "meaning": "表示十个的数量，和两只手的手指一样多。",
+    "pinyin": "shí",
+    "words": [
+      "十月",
+      "十分"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "猫",
+    "meaning": "有胡须和爪子，会喵喵叫的小动物。",
+    "pinyin": "māo",
+    "words": [
+      "小猫",
+      "花猫"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "狗",
+    "meaning": "鼻子很灵，会汪汪叫的动物。",
+    "pinyin": "gǒu",
+    "words": [
+      "小狗",
+      "花狗"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "鸟",
+    "meaning": "身上有羽毛和翅膀，多数会飞的动物。",
+    "pinyin": "niǎo",
+    "words": [
+      "小鸟",
+      "飞鸟"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "鱼",
+    "meaning": "生活在水里，用鳃呼吸、用鳍游动的动物。",
+    "pinyin": "yú",
+    "words": [
+      "小鱼",
+      "金鱼"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "马",
+    "meaning": "有四条腿，跑得快，也能供人骑乘的动物。",
+    "pinyin": "mǎ",
+    "words": [
+      "小马",
+      "白马"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "牛",
+    "meaning": "身体强壮、主要吃草，有的能产奶的动物。",
+    "pinyin": "niú",
+    "words": [
+      "小牛",
+      "水牛"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "羊",
+    "meaning": "主要吃草，会咩咩叫的动物。",
+    "pinyin": "yáng",
+    "words": [
+      "小羊",
+      "山羊"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "虫",
+    "meaning": "小虫的统称，常指身体较小的爬行或飞行动物。",
+    "pinyin": "chóng",
+    "words": [
+      "虫子",
+      "小虫"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "兔",
+    "meaning": "耳朵长、尾巴短，喜欢蹦跳的小动物。",
+    "pinyin": "tù",
+    "words": [
+      "兔子",
+      "白兔"
+    ]
+  },
+  {
+    "category": "animals",
+    "char": "鸡",
+    "meaning": "人们饲养的鸟，母鸡能下蛋，公鸡会打鸣。",
+    "pinyin": "jī",
+    "words": [
+      "小鸡",
+      "公鸡"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "看",
+    "meaning": "用眼睛观察东西。",
+    "pinyin": "kàn",
+    "words": [
+      "看书",
+      "看见"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "听",
+    "meaning": "用耳朵接收声音。",
+    "pinyin": "tīng",
+    "words": [
+      "听见",
+      "听讲"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "说",
+    "meaning": "用语言把想法告诉别人。",
+    "pinyin": "shuō",
+    "words": [
+      "说话",
+      "说明"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "读",
+    "meaning": "看着文字理解意思，也可以念出声音。",
+    "pinyin": "dú",
+    "words": [
+      "读书",
+      "朗读"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "写",
+    "meaning": "用笔等工具把字记录下来。",
+    "pinyin": "xiě",
+    "words": [
+      "写字",
+      "书写"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "走",
+    "meaning": "两脚轮流向前移动。",
+    "pinyin": "zǒu",
+    "words": [
+      "走路",
+      "行走"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "跑",
+    "meaning": "两脚快速交替，向前移动。",
+    "pinyin": "pǎo",
+    "words": [
+      "跑步",
+      "小跑"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "坐",
+    "meaning": "把身体放在椅子等地方，用臀部支撑。",
+    "pinyin": "zuò",
+    "words": [
+      "坐下",
+      "请坐"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "站",
+    "meaning": "用双脚支撑身体，直直地立着。",
+    "pinyin": "zhàn",
+    "words": [
+      "站立",
+      "车站"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "笑",
+    "meaning": "高兴时嘴角上扬，有时还会发出声音。",
+    "pinyin": "xiào",
+    "words": [
+      "微笑",
+      "欢笑"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "风",
+    "meaning": "空气流动形成的风，能吹动树叶和风车。",
+    "pinyin": "fēng",
+    "words": [
+      "清风",
+      "大风"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "花",
+    "meaning": "植物开出的花，常有美丽的颜色，有些还有香味。",
+    "pinyin": "huā",
+    "words": [
+      "鲜花",
+      "花朵"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "草",
+    "meaning": "茎比较柔软、通常长得不高的植物。",
+    "pinyin": "cǎo",
+    "words": [
+      "小草",
+      "青草"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "叶",
+    "meaning": "植物长在茎或枝条上的部分，多为绿色，能利用阳光制造养分。",
+    "pinyin": "yè",
+    "words": [
+      "树叶",
+      "绿叶"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "林",
+    "meaning": "许多树木长在一起的地方。",
+    "pinyin": "lín",
+    "words": [
+      "树林",
+      "森林"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "河",
+    "meaning": "地面上长长的水道，水沿着水道流动。",
+    "pinyin": "hé",
+    "words": [
+      "河水",
+      "河流"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "海",
+    "meaning": "地球上大片的咸水水域，比河流宽广得多。",
+    "pinyin": "hǎi",
+    "words": [
+      "大海",
+      "海水"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "石",
+    "meaning": "自然界里坚硬的石块，常见于山上、河边和地面。",
+    "pinyin": "shí",
+    "words": [
+      "石头",
+      "石块"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "田",
+    "meaning": "人们用来种庄稼的土地。",
+    "pinyin": "tián",
+    "words": [
+      "田地",
+      "水田"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "竹",
+    "meaning": "茎一节一节、里面多是空的，叶子细长的植物。",
+    "pinyin": "zhú",
+    "words": [
+      "竹林",
+      "竹叶"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "大",
+    "meaning": "和同类事物相比，占的空间更多，如大碗比小碗大。",
+    "pinyin": "dà",
+    "words": [
+      "大山",
+      "大树"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "小",
+    "meaning": "和同类事物相比，占的空间更少，如小球比大球小。",
+    "pinyin": "xiǎo",
+    "words": [
+      "小手",
+      "小鸟"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "上",
+    "meaning": "位置比另一处高，和下相对，如天花板在地板上方。",
+    "pinyin": "shàng",
+    "words": [
+      "上方",
+      "上山"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "下",
+    "meaning": "位置比另一处低，和上相对，如地板在天花板下方。",
+    "pinyin": "xià",
+    "words": [
+      "下方",
+      "下山"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "左",
+    "meaning": "面向前方时，左手这一侧的方向，和右相对。",
+    "pinyin": "zuǒ",
+    "words": [
+      "左手",
+      "左边"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "右",
+    "meaning": "面向前方时，右手这一侧的方向，和左相对。",
+    "pinyin": "yòu",
+    "words": [
+      "右手",
+      "右边"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "前",
+    "meaning": "人面朝的一侧，和后相对；也可表示时间较早。",
+    "pinyin": "qián",
+    "words": [
+      "前方",
+      "前面"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "后",
+    "meaning": "人背朝的一侧，和前相对；也可表示时间较晚。",
+    "pinyin": "hòu",
+    "words": [
+      "后方",
+      "后面"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "多",
+    "meaning": "比较数量时，数目较大，与少相对，如五个比两个多。",
+    "pinyin": "duō",
+    "words": [
+      "多云",
+      "多次"
+    ]
+  },
+  {
+    "category": "numbers",
+    "char": "少",
+    "meaning": "比较数量时，数目较小，与多相对，如两个比五个少。",
+    "pinyin": "shǎo",
+    "words": [
+      "少量",
+      "很少"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "我",
+    "meaning": "说话的人称自己时用的字。",
+    "pinyin": "wǒ",
+    "words": [
+      "我们",
+      "我的"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "你",
+    "meaning": "说话时，用来称呼正在听自己讲话的对方。",
+    "pinyin": "nǐ",
+    "words": [
+      "你们",
+      "你好"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "他",
+    "meaning": "说话时，用来指自己和对方以外的男孩或男人。",
+    "pinyin": "tā",
+    "words": [
+      "他们",
+      "他的"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "她",
+    "meaning": "说话时，用来指自己和对方以外的女孩或女人。",
+    "pinyin": "tā",
+    "words": [
+      "她们",
+      "她的"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "子",
+    "meaning": "指孩子，也指人的儿女和后代。",
+    "pinyin": "zǐ",
+    "words": [
+      "子女",
+      "子孙"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "女",
+    "meaning": "指女孩或女人，和男相对。",
+    "pinyin": "nǚ",
+    "words": [
+      "女孩",
+      "女生"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "老",
+    "meaning": "年纪大，也可用来表示经历的时间长。",
+    "pinyin": "lǎo",
+    "words": [
+      "老人",
+      "老师"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "师",
+    "meaning": "教别人知识或本领的人，如教我们读书的老师。",
+    "pinyin": "shī",
+    "words": [
+      "老师",
+      "师生"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "家",
+    "meaning": "和亲人一起生活的地方，也用来指一家人。",
+    "pinyin": "jiā",
+    "words": [
+      "家人",
+      "回家"
+    ]
+  },
+  {
+    "category": "people",
+    "char": "友",
+    "meaning": "彼此关心、愿意一起玩耍或互相帮助的伙伴。",
+    "pinyin": "yǒu",
+    "words": [
+      "友好",
+      "友爱"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "来",
+    "meaning": "从别处到说话的人所在的地方，与去相对。",
+    "pinyin": "lái",
+    "words": [
+      "来回",
+      "回来"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "去",
+    "meaning": "从说话的人所在的地方到别处，与来相对。",
+    "pinyin": "qù",
+    "words": [
+      "回去",
+      "出去"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "出",
+    "meaning": "从里面到外面，也可表示出现，如太阳升起来。",
+    "pinyin": "chū",
+    "words": [
+      "出门",
+      "日出"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "入",
+    "meaning": "从外面到里面，和出相对。",
+    "pinyin": "rù",
+    "words": [
+      "入口",
+      "入门"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "开",
+    "meaning": "让门窗不再关着，也可以表示开始或花朵绽放。",
+    "pinyin": "kāi",
+    "words": [
+      "开门",
+      "开花"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "关",
+    "meaning": "使门窗合上，也指让灯等停止工作。",
+    "pinyin": "guān",
+    "words": [
+      "关门",
+      "关灯"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "吃",
+    "meaning": "把食物放进嘴里，咀嚼后咽下。",
+    "pinyin": "chī",
+    "words": [
+      "吃饭",
+      "吃菜"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "喝",
+    "meaning": "把水、汤等液体送进嘴里并咽下。",
+    "pinyin": "hē",
+    "words": [
+      "喝水",
+      "喝汤"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "学",
+    "meaning": "通过看、听和练习，懂得知识、掌握本领。",
+    "pinyin": "xué",
+    "words": [
+      "学习",
+      "学校"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "爱",
+    "meaning": "很喜欢、很关心，愿意珍惜和照顾。",
+    "pinyin": "ài",
+    "words": [
+      "爱心",
+      "热爱"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "早",
+    "meaning": "一天中太阳刚升起前后的时候，也表示时间比较靠前。",
+    "pinyin": "zǎo",
+    "words": [
+      "早晨",
+      "早上"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "晚",
+    "meaning": "一天中太阳落山前后到夜里的时候，也表示时间比较靠后。",
+    "pinyin": "wǎn",
+    "words": [
+      "晚上",
+      "夜晚"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "白",
+    "meaning": "像雪或牛奶那样的颜色。",
+    "pinyin": "bái",
+    "words": [
+      "白云",
+      "白色"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "红",
+    "meaning": "像中国国旗底色那样鲜艳的颜色。",
+    "pinyin": "hóng",
+    "words": [
+      "红色",
+      "红花"
+    ]
+  },
+  {
+    "category": "nature",
+    "char": "黑",
+    "meaning": "像煤炭那样深的颜色，也可形容没有光亮。",
+    "pinyin": "hēi",
+    "words": [
+      "黑色",
+      "黑夜"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "好",
+    "meaning": "让人喜欢或满意，也可以用来夸人友善、做事认真。",
+    "pinyin": "hǎo",
+    "words": [
+      "好人",
+      "好看"
+    ]
+  },
+  {
+    "category": "actions",
+    "char": "生",
+    "meaning": "生命来到世上，也指活着、长大或长出新芽。",
+    "pinyin": "shēng",
+    "words": [
+      "生长",
+      "生日"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "字",
+    "meaning": "用来记录语言的符号，如我们正在学的汉字。",
+    "pinyin": "zì",
+    "words": [
+      "写字",
+      "汉字"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "包",
+    "meaning": "用来装东西的袋子，也表示用纸、布等把东西裹住。",
+    "pinyin": "bāo",
+    "words": [
+      "书包",
+      "包子"
+    ]
+  },
+  {
+    "category": "life",
+    "char": "球",
+    "meaning": "像皮球那样圆的物体，也指用来踢、拍的体育用品。",
+    "pinyin": "qiú",
+    "words": [
+      "皮球",
+      "足球"
+    ]
+  }
+]

@@ -329,6 +329,53 @@ class IslandDataTest {
         }
     }
 
+    @Test(timeout = 90_000)
+    fun publishedCatalog_addsFiftyCharactersAndKeepsCompletedRoute() = isolated { sandbox ->
+        val source = instrumentation.context.assets
+        val entries = JSONArray(source.open("characters.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
+        val stories = JSONObject(source.open("character-stories.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
+        val icons = source.list("story-icons")!!.associate { name ->
+            name.removeSuffix(".png") to source.open("story-icons/$name").use { it.readBytes() }
+        }
+        val store = GameStore(sandbox)
+        val original = store.entries.toList()
+        val known = original.map { it.char }.toSet()
+        store.updateProgress(Progress(known = known, traced = known, stars = 120,
+            reviewedThrough = original.size, lastChar = original.last().char))
+        assertNull(store.warning)
+        val progress = store.progress
+
+        HttpFixture().use { fixture ->
+            val archive = zip(entries, stories, icons)
+            fixture.put("/manifest.json", manifest(2, archive))
+            fixture.put("/content-2.zip", archive)
+            val repository = ContentRepository(sandbox)
+            val snapshot = requireNotNull(refresh(repository, fixture, 0, store::validateContent))
+            instrumentation.runOnMainSync { store.applyContent(snapshot) }
+
+            assertEquals(110, store.entries.size)
+            assertEquals(original, store.entries.take(original.size))
+            assertEquals("风花草叶林河海石田竹大小上下左右前后多少我你他她子女老师家友来去出入开关吃喝学爱早晚白红黑好生字包球",
+                store.entries.drop(original.size).joinToString("") { it.char })
+            assertEquals(110, snapshot.stories.size)
+            store.entries.drop(original.size).forEach { entry ->
+                val story = StoryAssets.story(sandbox, entry, snapshot)
+                assertEquals(3, story.frames.size)
+                val image = requireNotNull(StoryAssets.image(sandbox, story.scene, snapshot))
+                assertEquals(720, image.width)
+                assertEquals(600, image.height)
+                val question = store.round(listOf(entry), "picture").single()
+                assertEquals("picture", question.kind)
+                assertEquals(3, question.options.size)
+            }
+            val restored = GameStore(sandbox, repository.load())
+            assertNull(restored.warning)
+            assertEquals(store.entries, restored.entries)
+            assertEquals(progress, restored.progress)
+            assertEquals("风", restored.journey().next?.char)
+        }
+    }
+
     private fun refresh(
         repository: ContentRepository,
         fixture: HttpFixture,

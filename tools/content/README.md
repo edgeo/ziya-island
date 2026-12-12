@@ -1,6 +1,12 @@
 # Android 内容包发布
 
-本目录是 Android 版内容包的发布工具，只用 Node.js 标准库，不需要 npm。它把维护者提供的字符、故事和插图打包成可复现的 ZIP 与 manifest，并可校验或发布到 R2。
+本目录是 Android 版内容包的构建、校验与发布工具，只用 Node.js 标准库，不需要 npm。默认使用 `github.mjs` 读取仓库课程并发布到独立的 GitHub `content-dist` 分支；`content.mjs` 的底层构建、校验和旧 R2 维护命令继续保留。
+
+APK v1.4（`versionCode = 5`）默认检查以下公开清单，无须 `.env`、R2 配置或访问令牌：
+
+<https://raw.githubusercontent.com/edgeo/ziya-island/content-dist/android/manifest.json>
+
+当前在线内容为版本 2、110 字，APK 内置内容为 60 字。旧安装需先下载安装 v1.4 才能切换默认源；APK 继续通过 <https://github.com/edgeo/ziya-island/releases/latest/download/ziya-island.apk> 覆盖安装，沿用历史签名。内容发布不创建 GitHub Release，以保持 `releases/latest` 指向 APK。
 
 ## 包格式与上限
 
@@ -27,8 +33,10 @@ PNG 必须结构完整：签名、按顺序的 chunk、正确的 chunk CRC、IHD
 JSON 使用紧凑 canonical 形式（键排序）并以换行结尾，ZIP 条目排序、deflate level 9，因此相同输入得到相同 archive、大小和小写 SHA-256。`manifest.json` 形如：
 
 ```json
-{"schemaVersion":1,"version":1,"archive":"content-1.zip","size":1234,"sha256":"64位小写十六进制"}
+{"schemaVersion":1,"version":2,"archive":"content-2.zip","size":1234,"sha256":"64位小写十六进制"}
 ```
+
+上例中的大小和摘要仅示意格式，实际值由构建生成。
 
 ## 输入
 
@@ -40,36 +48,58 @@ JSON 使用紧凑 canonical 形式（键排序）并以换行结尾，ZIP 条目
 
 ## 常规发布流程
 
-第一次种子应只复制 APK 当前现有的 60 个字，不增加额外字；本地 dry run 不会上传，最终种子由统筹执行。之后每次都发布完整快照：先取回当前已发布的完整包作为 base，再在尾部追加新字、修改已有故事/插图、递增版本，最后 build → verify → publish。不要删除、重排或改写已有字的位置；`--base` 会拒绝 append-only 违规。
+课程源码位于仓库 `content/`：`characters.json`、`character-stories.json` 和 `story-icons/`。内容版本读取 `content/version.json`，当前为 `{"version":2}`。内容有变动时必须提高版本，例如下一次改为 `{"version":3}`；APK 版本独立管理，不需要为符合现有协议的课程更新重新发 APK。
+
+`github.mjs` 提供三个命令：
+
+| 命令 | 用途 |
+| --- | --- |
+| `fetch --out <dir>` | 下载并校验当前 GitHub 内容清单和 ZIP，保存到指定目录 |
+| `build --out <dir>` | 使用仓库课程和 `content/version.json` 构建完整快照 |
+| `publish --dir <dir>` | 校验产物与已发布版本，原子提交到 `content-dist`；仅维护者 / CI 使用 |
+
+每次维护先拉取当前完整包作对照，保留已有字序与插图，新字只追加到末尾，再修改源码、递增版本并构建：
 
 ```powershell
-# 1. 取回当前完整 base（manifest + content-N.zip），工具会校验 SHA-256/ZIP/内容
-node tools/content/content.mjs fetch --out .release/current
+node tools/content/github.mjs fetch --out .release/current
 
-# 2. 解压当前 archive，得到 characters.json、character-stories.json、story-icons/
-#    版本号见 .release/current/manifest.json 的 version 字段
-Expand-Archive .release/current/content-<当前版本>.zip -DestinationPath .release/current/files -Force
+# 编辑 content/ 下的课程和插图，并提高 content/version.json 的 version。
+node tools/content/github.mjs build --out .release/next
 
-# 3. 编辑 .release/current/files：
-#    - characters.json：保留原有字序，新字只追加到末尾
-#    - character-stories.json：可直接修改已有字的故事
-#    - story-icons/：可替换同名图片，或新增 story-icons/<新场景>.png
-
-# 4. 以取回的当前版本为 base 构建下一个完整版本
-node tools/content/content.mjs build `
-  --characters .release/current/files/characters.json `
-  --stories .release/current/files/character-stories.json `
-  --icons .release/current/files/story-icons `
-  --version <当前版本+1> --base .release/current --out .release/v<新版本>
-
-# 5. 本地校验，确认版本递增和 append-only
-node tools/content/content.mjs verify --dir .release/v<新版本> --base .release/current
-
-# 6. 发布；先写 archive，后写 manifest
-node tools/content/content.mjs publish --dir .release/v<新版本>
+# 仅维护者 / CI：令牌通过进程环境 GH_TOKEN 或 GITHUB_TOKEN 提供。
+node tools/content/github.mjs publish --dir .release/next
 ```
 
-没有故事时省略 `--stories`；没有插图时省略 `--icons`。`--characters`、`--version`、`--out` 始终必需。`--out` 目录中会写入 `manifest.json` 和 `content-N.zip`。
+`fetch` 读取公开内容不需要发布令牌。`publish` 需要 `GH_TOKEN` 或 `GITHUB_TOKEN`，令牌须具有目标仓库内容写权限；CI 使用工作流令牌并授予 `contents: write`。不要把令牌写入命令、课程源码或 `.env.example`。应用不需要这些凭证。
+
+通常通过 PR 提交课程与版本修改：`main` 上 `content/**` 或 `tools/content/**` 改动自动触发内容工作流，构建、校验后发布；PR 只验证、不发布。使用自动发布时无须再从本地执行 `publish`。
+
+### GitHub 发布规则与迁移
+
+- 分支布局固定为 `content-dist` 下的 `android/manifest.json` 与 `android/content-N.zip`，历史 ZIP 保留。
+- 清单和新 ZIP 一起原子提交到分支，避免清单指向尚未提交的包。
+- 发布前校验包结构、大小、SHA-256、完整课程与已发布字序；拒绝版本回滚、删除或重排已有字、同版本异内容，以及同名 ZIP 内容冲突。
+- 同版本只有内容完全一致才可视为幂等操作；修改课程、故事或插图时提高版本，不能用同版本覆盖。
+- 更新基于读取到的分支提交进行冲突检查；若有其他发布并发推进分支，则停止，不强制覆盖。
+- 不创建内容专用 GitHub Release，也不改变 APK 的最新版下载地址。
+
+从旧 R2 源迁移时，使用当前已发布的原 manifest 和原 `content-2.zip`，保持版本 2、ZIP 字节、大小和 SHA-256 不变，放入 `content-dist/android/`。迁移不是内容修改，不重新打包或递增版本，也不退回仅 60 字的初始包。后续内容变动再从版本 3 起递增。
+
+### 底层 build / verify
+
+旧 `content.mjs build` 和 `verify` 仍可显式指定输入。它们只构建或校验，不读取 `.env`，不发布；例如准备下一版完整快照后执行：
+
+```powershell
+node tools/content/content.mjs build `
+  --characters .release/stage/characters.json `
+  --stories .release/stage/character-stories.json `
+  --icons .release/stage/story-icons `
+  --version 3 --base .release/current --out .release/v3
+
+node tools/content/content.mjs verify --dir .release/v3 --base .release/current
+```
+
+`.release/stage` 必须是准备好的完整课程快照，不能遗漏既有课程或需要的插图。`--base` 用于检查版本递增和 append-only；没有故事时可省略 `--stories`，没有插图时可省略 `--icons`。`--characters`、`--version`、`--out` 始终必需。输出为 `manifest.json` 和 `content-N.zip`。不要用这一入口重新构建并覆盖迁移中的版本 2 原包。
 
 ### 修改已有故事或插图
 
@@ -126,23 +156,21 @@ fun applyContent(value: ContentSnapshot)
 
 `CharacterStory(..., modifier, content: ContentSnapshot = ContentSnapshot())` 中 `content` 放在旧参数末尾。远端故事应共用 `internal fun parseStoryContent(value: JSONObject): StoryContent` 严格解析，未知图应从包内或远端 scenes 校验；`StoryAssets.story(context, entry, content)` 和 `StoryAssets.image(context, name, content)` 应远端优先、APK/书本降级。
 
-## R2 配置
+## 旧 R2 维护兼容
 
-`fetch` 和 `publish` 会自行读取仓库根目录 `.env` 或进程环境；其他命令不读配置、不联网。只需设置：
+仅 `node tools/content/content.mjs fetch --out <dir>` 和 `node tools/content/content.mjs publish --dir <dir>` 使用旧 R2 路径，它们自行读取仓库根目录 `.env` 或进程环境。这两个命令继续保留用于旧源维护与迁移；默认 GitHub 内容流程使用 `github.mjs`，应用及其构建不读取 R2 字段。
+
+旧 R2 工具配置参照 [../../.env.example](../../.env.example)：
 
 - `R2_ACCOUNT_ID`：自动得到 endpoint `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`；如已有完整地址，也可改用 `R2_ENDPOINT`。
 - `R2_BUCKET`：桶名。
 - `R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`：R2 S3 凭证。
 - `STORAGE_PREFIX`：非空安全路径段（只能字母、数字、`_`、`-`），不能包含 `android`；工具只会写 `<STORAGE_PREFIX>/android/`。
-- `R2_PUBLIC_URL`：不是发布工具读取的字段，而是 App 构建时读取的公开访问地址。
+- `R2_PUBLIC_URL`：仅作为历史公开地址记录保留，旧 R2 工具和当前 App 构建均不读取。
 
-发布对象固定为 `<bucket>/<STORAGE_PREFIX>/android/manifest.json` 和 `content-N.zip`。App 读取的地址是：
+旧工具发布对象固定为 `<bucket>/<STORAGE_PREFIX>/android/manifest.json` 和 `content-N.zip`，要求配置非空 `STORAGE_PREFIX`，以避免误写未命名的应用空间。工具不会输出配置值、凭证或完整 HTTP 响应。
 
-`<R2_PUBLIC_URL>/<STORAGE_PREFIX>/android/manifest.json`
-
-发布工具要求配置非空 `STORAGE_PREFIX`，以避免误写未命名的应用空间。工具不会输出配置值、凭证或完整 HTTP 响应。
-
-## 发布规则
+### 旧 R2 条件写规则
 
 - `fetch` 先读 manifest，再读 archive，并校验 ETag、大小、SHA-256、ZIP、JSON、PNG 和场景；保存到 `--out`。
 - `publish` 先读远端当前版本，拒绝回滚和 append-only 违规。
@@ -157,8 +185,8 @@ fun applyContent(value: ContentSnapshot)
 node tools/content/test.mjs
 ```
 
-测试只使用 `app/src/main/assets/` 的现有 60 字、故事和 PNG；输出写到操作系统临时目录并在结束时删除，不写源码目录，不读 `.env`，不访问网络。它会验证确定性 ZIP、manifest、CRC、路径安全、三帧故事、append-only、版本递增，以及 PNG 结构/CRC/IDAT 截断拒绝。
+此命令用于底层 `content.mjs` 的本地校验，使用 `app/src/main/assets/` 的现有 60 字、故事和 PNG；输出写到操作系统临时目录并在结束时删除，不写源码目录，不读 `.env`，不访问网络。覆盖确定性 ZIP、manifest、CRC、路径安全、三帧故事、append-only、版本递增，以及 PNG 结构/CRC/IDAT 截断拒绝。实际是否通过以执行结果为准；该命令不验证线上 GitHub 发布或设备行为。
 
 ## 安全边界
 
-只维护 `tools/content/`。脚本不执行 Gradle、不操作 Git、不修改 `vite-project`，发布前可用 `git diff -- tools/content` 检查。不要把 `.env`、凭证、`.release` 或生产 URL 的秘密部分提交。
+内容维护范围是 `content/`、`tools/content/` 与相应内容工作流；发布产物写入独立的 `content-dist` 分支。发布前检查源码、版本与实际校验结果，不把 `.env`、访问令牌、`.release` 临时产物或签名凭证提交到源码分支。内容工具不替代 APK 构建、签名与平板回归流程。

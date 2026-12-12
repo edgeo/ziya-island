@@ -5,7 +5,7 @@
 - 仓库：[edgeo/ziya-island](https://github.com/edgeo/ziya-island)
 - 维护者：edgeo <right_and_left@qq.com>
 
-当前版本为 **v1.3**（`versionName = "1.3"`，`versionCode = 4`）。下方“最新版”链接始终指向最近已发布的版本。
+当前版本为 **v1.4**（`versionName = "1.4"`，`versionCode = 5`）。下方“最新版”链接始终指向最近已发布的版本。
 
 ## 安装与应用更新
 
@@ -21,6 +21,7 @@ GitHub 在部分网络环境下可能需要代理才能访问或下载。
 ## 现有功能
 
 - 内置 60 个汉字的学习课程，包含带调拼音、组词、释义和三帧插画故事。
+- 在线内容版本 2 将课程扩充到 110 字；新增 50 个常用汉字，各配两个词语、释义、三帧故事和插图。
 - 随应用提供汉字、词语和故事朗读音频，可重复播放并控制声音开关。
 - 笔顺演示与田字格逐笔跟写，每个字完成两遍后继续下一字。
 - 听音选字、词语和看图识字等复习玩法，以及探索路线、字卡、星星、宝箱与花园奖励。
@@ -81,13 +82,19 @@ bash ./gradlew :app:connectedDebugAndroidTest
 
 内容更新通过 manifest 检查并下载汉字、故事和插图内容包，保留已有学习进度。应用功能、界面、缺陷修复和应用版本升级通过上方的 APK 下载与覆盖安装交付；内容包更新不会替换 APK 或改变应用版本号。
 
-默认构建即可使用内置课程。仅在配置在线内容更新或使用内容维护工具时，按 [.env.example](.env.example) 在本机创建根目录 `.env`：
+当前在线字库为 **110 字（内容版本 2）**。在“家长设置”点击“检查内容更新”，下载完成后离开当前课程即可启用；应用启动时也会自动检查。新增字接在原 60 字之后，不改变已学习路线。新增文本缺少 APK 内置录音时，使用设备已安装的离线普通话语音；内容包不包含录音文件。内容源文件及插图复现方法见 [content/README.md](content/README.md)。
 
-- 应用构建仅读取 `R2_PUBLIC_URL` 和 `STORAGE_PREFIX` 两个公开配置项，用于生成内容 manifest 地址。
-- R2 账户、桶和访问凭证只用于本地维护工具的拉取或发布流程，不写入应用。
-- 内容包格式、构建、校验和发布步骤见 [tools/content/README.md](tools/content/README.md)。
+**从 v1.4 起，默认构建直接检查 GitHub 上的内容更新，无须 `.env`、R2 配置或访问令牌。** 默认内容清单地址为：
 
-无需为了运行应用安装 Node.js 或配置 R2。不要提交实际 `.env` 或访问凭证。
+<https://raw.githubusercontent.com/edgeo/ziya-island/content-dist/android/manifest.json>
+
+APK 内置 60 字，网络不可用时仍可使用内置课程和已下载的内容。旧安装需要先通过上方固定 APK 链接升级到 v1.4，才能切换到新的默认内容源；仅更新内容包不会改变旧 APK 的默认地址。
+
+构建时可用 Gradle 属性 `-PziyaContentManifestUrl=<完整 HTTPS 清单地址>` 覆盖默认地址；GitHub Actions 使用公开变量 `ZIYA_CONTENT_MANIFEST_URL` 传入该属性。属性或 Actions 变量留空时均回退到上述默认地址。
+
+课程源码位于 `content/`，内容包独立存放在 `content-dist` 分支的 `android/manifest.json` 和 `android/content-N.zip`。`main` 上 `content/**` 或 `tools/content/**` 改动会触发内容工作流，构建、校验后原子提交到该分支并保留旧 ZIP；PR 只验证、不发布。内容发布不创建 GitHub Release，应用的“最新版”入口继续用于 APK。维护命令与版本规则见 [tools/content/README.md](tools/content/README.md)。
+
+[.env.example](.env.example) 仅保留旧 R2 维护工具的配置说明，应用及其构建不读取这些字段。无需为了运行应用安装 Node.js。不要提交实际 `.env` 或访问凭证。
 
 ## 音频与素材复现
 

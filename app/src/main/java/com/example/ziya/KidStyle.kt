@@ -100,10 +100,9 @@ internal data class KidMetrics(
 )
 
 internal fun kidMetrics(widthDp: Int, heightDp: Int): KidMetrics {
-    // A 600dp-wide window is the tablet threshold used by Material; the 840dp breakpoint
-    // (large tablet) grows further. Height never shrinks anything below the phone minimum.
-    val tablet = widthDp >= 600
-    val large = widthDp >= 840
+    // Use the available viewport: lesson bars leave less height in landscape.
+    val tablet = widthDp >= 600 && heightDp >= 600
+    val large = widthDp >= 840 && heightDp >= 700
     return KidMetrics(
         hanzi = when {
             large -> 220.sp
@@ -136,8 +135,8 @@ internal fun kidMetrics(widthDp: Int, heightDp: Int): KidMetrics {
             else -> 88.dp
         },
         contentWidth = when {
-            large -> 720.dp
-            tablet -> 600.dp
+            widthDp >= 840 -> 720.dp
+            widthDp >= 600 -> 600.dp
             else -> 520.dp
         },
         gap = if (tablet) 24.dp else 16.dp,

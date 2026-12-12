@@ -1,0 +1,78 @@
+name: Content
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'content/**'
+      - 'tools/content/**'
+      - '.github/workflows/content.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'content/**'
+      - 'tools/content/**'
+      - '.github/workflows/content.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NODE_USE_ENV_PROXY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test content tools
+        run: |
+          node tools/content/test.mjs
+          node tools/content/github-test.mjs
+      - name: Build and verify GitHub content snapshot
+        env:
+          CONTENT_DIR: ${{ runner.temp }}/ziya-content
+        run: node tools/content/github.mjs build --out "$CONTENT_DIR"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: github-content-snapshot
+          path: ${{ runner.temp }}/ziya-content/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name != 'pull_request' && github.repository == 'edgeo/ziya-island' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: content-dist
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-content-snapshot
+          path: ${{ runner.temp }}/ziya-content
+      - name: Publish content snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTENT_DIR: ${{ runner.temp }}/ziya-content
+        run: node tools/content/github.mjs publish --dir "$CONTENT_DIR"
