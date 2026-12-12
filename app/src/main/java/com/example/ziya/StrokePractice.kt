@@ -33,9 +33,10 @@ import java.io.File
 import java.util.zip.ZipFile
 import kotlin.math.*
 
-// Stable instrumentation contract. Values count only successfully lifted, handwritten strokes.
+// Stable instrumentation contract. Stroke counts cover handwriting in the current round.
 val StrokeCompletedKey = SemanticsPropertyKey<Int>("StrokeCompleted")
 val StrokeTotalKey = SemanticsPropertyKey<Int>("StrokeTotal")
+val StrokeRoundKey = SemanticsPropertyKey<Int>("StrokeRound")
 val StrokePhaseKey = SemanticsPropertyKey<String>("StrokePhase")
 private data class NativeStroke(val outline: Path, val median: List<StrokePoint>)
 
@@ -110,6 +111,7 @@ fun StrokePractice(
     var data by remember(char) { mutableStateOf<List<NativeStroke>?>(null) }
     var failed by remember(char) { mutableStateOf(false) }
     var retry by remember(char) { mutableIntStateOf(0) }
+    var round by remember(char) { mutableIntStateOf(1) }
     var completed by remember(char) { mutableIntStateOf(0) }
     var reported by remember(char) { mutableStateOf(false) }
     var ink by remember(char) { mutableStateOf<List<StrokePoint>>(emptyList()) }
@@ -122,6 +124,7 @@ fun StrokePractice(
     // Explicit restarts clear the canvas before the shell is told to close its completion gate.
     // Persisted `traced` records stay untouched here; that state belongs to the shell.
     fun resetProgress(status: String) {
+        round = 1
         completed = 0
         reported = false
         demo = false
@@ -175,20 +178,21 @@ fun StrokePractice(
         val availableHeight = if (constraints.hasBoundedHeight) (maxHeight - 182.dp).coerceAtLeast(1.dp) else 320.dp
         val side = minOf(maxWidth, availableHeight, 320.dp)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("一笔一画，跟着写「$char」", color = Color(0xFF173F31), style = MaterialTheme.typography.titleMedium)
+            Text("跟着写「$char」两遍", color = Color(0xFF173F31), style = MaterialTheme.typography.titleMedium)
             Box(Modifier.size(side)) {
             Canvas(Modifier.size(side).testTag("stroke-canvas")
                 .background(Color.White, RoundedCornerShape(16.dp))
                 .border(1.dp, Color(0xFFDCE5D8), RoundedCornerShape(16.dp))
                 .semantics {
                     contentDescription = "「$char」逐笔跟写田字格"
-                    stateDescription = "$phase；已跟写 $completed 笔，共 $total 笔"
+                    stateDescription = "$phase；第 $round/2 遍；已跟写 $completed 笔，共 $total 笔"
                     this[StrokeCompletedKey] = completed
                     this[StrokeTotalKey] = total
+                    this[StrokeRoundKey] = round
                     this[StrokePhaseKey] = phase
                     if (!active || demo || total == 0 || completed >= total) disabled()
                 }
-                .pointerInput(char, active, demo, completed, data) {
+                .pointerInput(char, active, demo, round, completed, data) {
                     if (!active || demo || strokes.isEmpty() || completed >= strokes.size) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -226,8 +230,16 @@ fun StrokePractice(
                             ) {
                                 completed++
                                 burst++
-                                feedback = if (completed == strokes.size) "一笔一画，写完啦！" else "真棒！找下一个圆点。"
-                                if (completed == strokes.size && !reported) { reported = true; completeCallback() }
+                                if (completed == strokes.size) {
+                                    if (round == 1) {
+                                        round = 2
+                                        completed = 0
+                                        feedback = "第一遍写完啦！再写一遍。"
+                                    } else {
+                                        feedback = "两遍都写完啦！"
+                                        if (!reported) { reported = true; completeCallback() }
+                                    }
+                                } else feedback = "真棒！找下一个圆点。"
                             } else if (!invalid) feedback = "再试试：一根手指，沿箭头写。"
                         } catch (cancel: kotlinx.coroutines.CancellationException) {
                             // A cancelled gesture is never credited as a finished stroke.
@@ -285,7 +297,7 @@ fun StrokePractice(
             // Sparks ride above the grid and stay out of the accessibility tree.
             KidSparkBurst(progress = burstProgress, modifier = Modifier.matchParentSize())
             }
-            Text("已跟写 $completed 笔，共 $total 笔", Modifier.kidPop(trigger = burst).testTag("stroke-progress").semantics {
+            Text("第 $round/2 遍 · 已跟写 $completed 笔，共 $total 笔", Modifier.kidPop(trigger = burst).testTag("stroke-progress").semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(completed.toFloat(), 0f..max(1, total).toFloat(), max(0, total - 1))
             }, color = green)
             Text(when {

@@ -186,13 +186,13 @@ class IslandFlowTest {
         val collect = tag("lesson-next")
         collect.assertIsNotEnabled()
         tag("stroke-canvas").performScrollTo()
-        waitStroke("tracing", 0)
+        waitStroke("tracing", 0, round = 1)
         tag("stroke-canvas").assert(SemanticsMatcher.expectValue(StrokeTotalKey, medians.size))
         if (rejectBadInput) {
             tag("stroke-canvas").performTouchInput { click(center) }
-            waitStroke("tracing", 0)
+            waitStroke("tracing", 0, round = 1)
             traceMedian(medians.first().reversed())
-            waitStroke("tracing", 0)
+            waitStroke("tracing", 0, round = 1)
             tag("stroke-status").assertTextContains("再试试：一根手指，沿箭头写。", substring = true)
             collect.assertIsNotEnabled()
             assertFalse(char in store().progress.traced)
@@ -200,7 +200,16 @@ class IslandFlowTest {
         }
         medians.forEachIndexed { index, median ->
             traceMedian(median)
-            waitStroke(if (index == medians.lastIndex) "complete" else "tracing", index + 1)
+            val nextRound = index == medians.lastIndex
+            waitStroke("tracing", if (nextRound) 0 else index + 1, round = if (nextRound) 2 else 1)
+            collect.assertIsNotEnabled()
+        }
+        tag("stroke-canvas").assert(SemanticsMatcher.expectValue(StrokeTotalKey, medians.size))
+        assertFalse("The first round must not record tracing completion", char in store().progress.traced)
+        assertFalse("The first round must not finish the lesson", char in store().progress.known)
+        medians.forEachIndexed { index, median ->
+            traceMedian(median)
+            waitStroke(if (index == medians.lastIndex) "complete" else "tracing", index + 1, round = 2)
             if (index != medians.lastIndex) collect.assertIsNotEnabled()
         }
         assertTrue(char in store().progress.traced)
@@ -227,12 +236,16 @@ class IslandFlowTest {
         return offered
     }
 
-    private fun waitStroke(phase: String, completed: Int) {
+    private fun waitStroke(phase: String, completed: Int, round: Int) {
         compose.waitUntil(15_000) {
             val node = tag("stroke-canvas").fetchSemanticsNode()
-            node.config[StrokePhaseKey] == phase && node.config[StrokeCompletedKey] == completed
+            node.config[StrokePhaseKey] == phase && node.config[StrokeCompletedKey] == completed &&
+                node.config[StrokeRoundKey] == round
         }
-        tag("stroke-canvas").assert(SemanticsMatcher.expectValue(StrokeCompletedKey, completed))
+        tag("stroke-canvas")
+            .assert(SemanticsMatcher.expectValue(StrokePhaseKey, phase))
+            .assert(SemanticsMatcher.expectValue(StrokeCompletedKey, completed))
+            .assert(SemanticsMatcher.expectValue(StrokeRoundKey, round))
     }
 
     /** Exact inverse of StrokePractice.kt pointerInput: no completion semantics actions. */
