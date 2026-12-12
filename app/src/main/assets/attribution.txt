@@ -607,3 +607,44 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+===== 公开发布授权补充（2026） =====
+Copyright (c) 2026 edgeo
+
+本项目对其有权授权的原创代码、原创文档、从历史 Vite 项目迁移的自有课程内容与插画，以及 app/src/main/assets/voice/ 下的项目生成音频，以 MIT 许可证发布；完整条款见仓库根目录 LICENSE。历史 Vite 文件是本项目自有内容的迁移来源，本授权仅适用于其中自有部分。所含第三方图标、引用、改编或其他第三方表达仍须遵从原权利与许可，不因本项目的 MIT 声明而重新授权。
+
+strokes.zip 与相关 stroke-characters.json 保持 Arphic Public License；ZIP 根目录 ARPHICPL.TXT 及上文完整原文继续保留。Lucide 原 ISC 正文及其中 Feather (MIT) 版权声明保持原样；Feather 独立 MIT 全文与核对来源随附于下文 Feather — MIT 段。correct.wav、character_complete.wav、treasure.wav 是本项目以 Python 标准库本地数学合成的原创音效，既有 CC0 1.0 公共领域贡献声明保持不变；来源、合成方法与 CC0 声明见同属 APK 资源的 audio-effects/ATTRIBUTION.txt。
+
+pinyin-pro 3.29.5 的完整原始 MIT 文本已在上文 pinyin-pro 3.29.5 — MIT 段保留，不重复追加。原始版权声明为 Copyright (c) 2022-present zh-lx；核对来源为官方 npm 包 https://registry.npmjs.org/pinyin-pro/-/pinyin-pro-3.29.5.tgz 中的 package/LICENSE。
+
+Kokoro 模型、ONNX 转换及 sherpa-onnx 推理工具的 Apache-2.0 许可适用于各自模型或程序，不自动决定生成音频或课程文本的许可。本项目不打包发布模型权重、声音包或推理程序，仅发布项目生成音频；对其中有权授权的音频输出，由 edgeo 按上述 MIT 条款授权。既有模型、工具来源、固定 revision 与校验和说明继续保留。
+
+课程故事保留的 CUHK（香港中文大学）链接属于事实与学习参考来源，不表示该网站向本仓库授予许可，也不表示本项目可将其文字、图片或其他第三方表达重新授权。具体参考链接沿用 character-stories.json 中的现有记录。各类内容的来源、许可与完整文本位置见根目录 THIRD_PARTY_NOTICES.md。
+
+
+===== Feather — MIT =====
+核对来源：https://raw.githubusercontent.com/feathericons/feather/v4.29.2/LICENSE
+以下为该上游文件的完整原文；上文 Lucide 原有版权行与年份保持不变，不据此推定图标对应的 Feather 版本。
+
+The MIT License (MIT)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

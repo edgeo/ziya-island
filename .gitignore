@@ -2,7 +2,7 @@
 node_modules/
 .gradle
 /.kotlin/
-/local.properties
+local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -10,9 +10,9 @@ node_modules/
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
-/.env
-/.env.*
-!/.env.example
+.env
+.env.*
+!.env.example
 /build
 /captures
 /.release/
@@ -20,3 +20,14 @@ node_modules/
 .cxx
 *.jks
 *.keystore
+signing.properties
+keystore.properties
+secrets.properties
+*.p12
+*.pfx
+*.pem
+*.key
+id_rsa
+id_ed25519
+service-account*.json
+service_account*.json
