@@ -1,6 +1,7 @@
 package com.example.ziya
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,10 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -25,35 +27,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
-import java.time.LocalDate
 
+/** Spoken target of a question: the character for listening and picture questions. */
 private fun Question.speechTarget(): String = if (kind == "word") {
     word?.takeIf { it.isNotBlank() } ?: answer.words.firstOrNull { it.isNotBlank() } ?: answer.char
 } else answer.char
-
-@Composable
-private fun LessonSteps(step: Int) {
-    val labels = listOf("故事", "听音", "组词", "写字")
-    val icons = listOf(ZiyaGlyph.Book, ZiyaGlyph.Ear, ZiyaGlyph.Puzzle, ZiyaGlyph.Pencil)
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        labels.forEachIndexed { index, label ->
-            val selected = index == step
-            Surface(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
-                contentDescription = "第 ${index + 1} 步，共 4 步，$label"
-                stateDescription = when { selected -> "当前"; index < step -> "已完成"; else -> "未开始" }
-            }, shape = MaterialTheme.shapes.medium,
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) {
-                Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically) {
-                    ZiyaIcon(if (index < step) ZiyaGlyph.Check else icons[index])
-                    Spacer(Modifier.width(4.dp))
-                    Text(label, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-    }
-}
 
 private data class PlaySession(
     val id: Int,
@@ -61,10 +39,8 @@ private data class PlaySession(
     val step: Int = 0,
     val questions: List<Question> = emptyList(),
     val index: Int = 0,
-    val selected: String? = null,
     val wrong: Set<String> = emptySet(),
     val solved: Boolean = false,
-    val hint: Boolean = false,
     val writingComplete: Boolean = false,
     val newFriend: Boolean = false,
     val wasLearned: Boolean = false,
@@ -75,7 +51,7 @@ private data class PlaySession(
 )
 
 private enum class GameRoute {
-    Today, Explore, Practice, Cards, Garden, Lesson, Reward, Review, Treasure
+    Today, KidCards, Lesson, Reward, Review, Treasure, Explore, Practice, Cards, Garden
 }
 
 private class GameUiState {
@@ -85,7 +61,11 @@ private class GameUiState {
 }
 
 private val GameRoute.isMainDestination: Boolean
-    get() = this in setOf(GameRoute.Today, GameRoute.Explore, GameRoute.Practice, GameRoute.Cards, GameRoute.Garden)
+    get() = this in setOf(GameRoute.Today, GameRoute.KidCards)
+
+/** Parent-only screens stay reachable from the parent menu, never from the child home. */
+private val GameRoute.isParentDestination: Boolean
+    get() = this in setOf(GameRoute.Explore, GameRoute.Practice, GameRoute.Cards, GameRoute.Garden)
 
 @Composable
 fun GameApp() {
@@ -159,7 +139,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                 }
                 checkedAt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date())
                 if (snapshot != null && snapshot.version > version) pendingContent = snapshot
-                updateStatus = if (pendingContent != null) "新内容已保存，回到探索页后启用。"
+                updateStatus = if (pendingContent != null) "新内容已保存，离开当前课程后启用。"
                     else "已是最新内容，可以继续离线游玩。"
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -172,10 +152,13 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
     }
     LaunchedEffect(Unit) { checkContent(false) }
     // Never replace story/question inputs during a lesson, challenge, or its reward screen.
-    // Settings may remain open: its version label observes store.content directly.
+    // Any other page (child home, review, or a parent page) may apply the update.
     LaunchedEffect(pendingContent, page, foreground) {
         val snapshot = pendingContent
-        if (snapshot != null && foreground && page.isMainDestination) {
+        if (snapshot != null && foreground && page !in setOf(
+                GameRoute.Lesson, GameRoute.Review, GameRoute.Reward, GameRoute.Treasure,
+            )
+        ) {
             try {
                 store.applyContent(snapshot)
                 pendingContent = null
@@ -210,14 +193,17 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
     val writingInstruction = "从圆点出发，顺着箭头写。"
     val audioSession = session
     val audioPosition = if (page == GameRoute.Lesson) audioSession?.step else audioSession?.index
-    // Consume the visible identity even while muted/inactive. Resuming or closing a modal is
-    // deliberately not an invitation to repeat a question the child has already seen.
+    // One spoken prompt per visible step. Resuming or closing a modal is deliberately not an
+    // invitation to repeat a question the child has already seen.
     LaunchedEffect(page, audioSession?.id, audioPosition) {
         val s = audioSession
         val text = when {
             page == GameRoute.Lesson && s?.step == 3 -> writingInstruction
-            page == GameRoute.Lesson && s != null && s.step in 1..2 -> s.questions.getOrNull(s.step - 1)?.speechTarget()
-            page == GameRoute.Review && s != null -> s.questions.getOrNull(s.index)?.speechTarget()
+            page == GameRoute.Lesson && s != null && s.step in 1..2 ->
+                s.questions.getOrNull(s.step - 1)?.let { if (it.kind == "picture") KidPrompts.Picture else it.speechTarget() }
+            page == GameRoute.Review && s != null -> s.questions.getOrNull(s.index)?.let {
+                if (it.kind == "picture") KidPrompts.Picture else it.speechTarget()
+            }
             else -> null
         }
         if (text != null && isActive() && store.progress.sound) {
@@ -252,10 +238,12 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
         val canonical = store.entries.firstOrNull { it.char == entry.char } ?: return
         if (!(canonical.char in p.known && canonical.char in p.traced) && canonical.char != j.next?.char) return
         val recognize = store.round(listOf(canonical), "pinyin").firstOrNull() ?: return
-        val word = store.round(listOf(canonical), "word").firstOrNull() ?: return
+        // A short lesson is listen + picture; a character without a scene falls back to a word.
+        val second = store.round(listOf(canonical), "picture").firstOrNull()?.takeIf { it.kind == "picture" }
+            ?: store.round(listOf(canonical), "word").firstOrNull() ?: return
         voice.stop()
         if (p.sound) voice.preloadCharacterComplete()
-        session = PlaySession(id = ++uiState.serial, entry = canonical, questions = listOf(recognize, word),
+        session = PlaySession(id = ++uiState.serial, entry = canonical, questions = listOf(recognize, second),
             wasLearned = canonical.char in p.known && canonical.char in p.traced)
         save(p.copy(lastChar = canonical.char))
         page = GameRoute.Lesson
@@ -286,7 +274,10 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
             }
             if (!current && !claimed) return
         }
-        val questions = store.round(safe, mode, available)
+        // Distractors come from the rest of the dictionary, never from the characters being
+        // asked in this round: each question then has exactly one familiar character among
+        // its choices, and a round always offers three options even for a first character.
+        val questions = store.round(safe, mode, store.entries.filter { it.char !in requested })
         if (questions.isEmpty()) return
         voice.stop()
         session = PlaySession(id = ++uiState.serial, questions = questions, stationEnd = stationEnd)
@@ -310,15 +301,14 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
         else if (j.complete) replayStation(store.progress.stationBatches(store.entries).lastOrNull().orEmpty())
         else j.next?.let { beginLesson(it) }
     }
-    fun checkAnswer() {
-        if (!active) return
-        val s = session ?: return
-        if (s.solved || s.selected == null || s.selected in s.wrong) return
-        val q = if (page == GameRoute.Lesson) s.questions.getOrNull(s.step - 1)
-            else if (page == GameRoute.Review) s.questions.getOrNull(s.index) else null
-        q ?: return
-        if (s.selected != q.answer.char) {
-            session = s.copy(wrong = s.wrong + s.selected, missed = s.missed + q.answer.char)
+    /** One tap answers: correct collects, wrong marks and speaks a hint. Nothing is deducted. */
+    fun answer(q: Question, s: PlaySession, picked: String) {
+        if (!active || s.solved) return
+        if (q.options.none { it.char == picked } || picked in s.wrong) return
+        if (picked != q.answer.char) {
+            // A wrong tap only marks the tile and speaks the hint; the child may retry freely.
+            session = s.copy(wrong = s.wrong + picked, missed = s.missed + q.answer.char)
+            voice.speak(KidPrompts.Retry, store.progress.sound)
             return
         }
         // Set the in-memory latch before persistence/audio: rapid taps cannot award twice.
@@ -334,7 +324,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
         val s = session ?: return
         if (s.step !in 0..2 || s.step != 0 && !s.solved) return
         voice.stop()
-        session = s.copy(step = s.step + 1, selected = null, wrong = emptySet(), solved = false, hint = false)
+        session = s.copy(step = s.step + 1, wrong = emptySet(), solved = false)
     }
     fun finishLesson() {
         if (!active || page != GameRoute.Lesson) return
@@ -359,7 +349,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
         if (s.index == s.questions.lastIndex) {
             session = s.copy(opened = s.stationEnd == null)
             page = GameRoute.Treasure
-        } else session = s.copy(index = s.index + 1, selected = null, wrong = emptySet(), solved = false, hint = false)
+        } else session = s.copy(index = s.index + 1, wrong = emptySet(), solved = false)
     }
     fun openTreasure() {
         if (!active || page != GameRoute.Treasure) return
@@ -390,108 +380,152 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
             else -> requestExit()
         }
     }
-    val exploring = page.isMainDestination
+    val kidHome = page.isMainDestination
+    val parentMode = page.isParentDestination
+    val systemReduced = systemAnimationsDisabled(context)
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.background) {
-                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(horizontal = 12.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { if (exploring) home() else requestExit() },
-                            modifier = Modifier.heightIn(min = 48.dp)) {
-                            ZiyaIcon(if (exploring) ZiyaGlyph.Island else ZiyaGlyph.ArrowBack)
-                            Spacer(Modifier.width(4.dp))
-                            Text(if (exploring) "字芽岛" else "返回")
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text("★ ${progress.stars}", modifier = Modifier.semantics { contentDescription = "${progress.stars} 颗星星" },
-                            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = {
-                            voice.stop()
-                            save(store.progress.copy(sound = !store.progress.sound))
-                        }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics {
-                            contentDescription = if (progress.sound) "关闭声音" else "开启声音"
-                        }, contentPadding = PaddingValues(8.dp)) {
-                            ZiyaIcon(if (progress.sound) ZiyaGlyph.Speaker else ZiyaGlyph.Muted)
-                        }
-                        TextButton(onClick = { voice.stop(); parentOpen = true },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = "设置" },
-                            contentPadding = PaddingValues(8.dp)) { ZiyaIcon(ZiyaGlyph.Settings) }
-                    }
-                    if (exploring && page != GameRoute.Today) {
-                        val today = LocalDate.now()
-                        val count = if (progress.date == today.toString()) progress.dailyChars.size else 0
-                        val streak = if (progress.date == today.toString() || progress.date == today.minusDays(1).toString()) progress.streak else 0
-                        Row(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(Modifier.semantics(mergeDescendants = true) {
-                                contentDescription = "今天认识 ${count.coerceAtMost(3)} 位汉字朋友，目标 3 位"
-                            }, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                repeat(3) { index ->
-                                    ZiyaIcon(ZiyaGlyph.Leaf, tint = if (index < count) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.outlineVariant)
-                                }
+            if (kidHome) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    KidIconButton(
+                        icon = if (page == GameRoute.Today) ZiyaGlyph.Settings else ZiyaGlyph.ArrowBack,
+                        description = if (page == GameRoute.Today) "家长设置" else "回首页",
+                        onClick = { if (page == GameRoute.Today) { voice.stop(); parentOpen = true } else home() },
+                        tag = if (page == GameRoute.Today) "kid-settings" else "kid-back",
+                    )
+                    Spacer(Modifier.weight(1f))
+                    KidIconButton(
+                        icon = if (progress.sound) ZiyaGlyph.Speaker else ZiyaGlyph.Muted,
+                        description = if (progress.sound) "关闭声音" else "开启声音",
+                        onClick = { voice.stop(); save(store.progress.copy(sound = !store.progress.sound)) },
+                        tag = "kid-sound",
+                    )
+                }
+            } else if (parentMode) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(horizontal = 12.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { home() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                ZiyaIcon(ZiyaGlyph.ArrowBack)
+                                Spacer(Modifier.width(4.dp))
+                                Text("回首页")
                             }
                             Spacer(Modifier.weight(1f))
-                            Text("连续 $streak 天", style = MaterialTheme.typography.bodySmall)
+                            Text("★ ${progress.stars}", color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.titleMedium)
+                            TextButton(onClick = { voice.stop(); parentOpen = true },
+                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = "设置" },
+                                contentPadding = PaddingValues(8.dp)) { ZiyaIcon(ZiyaGlyph.Settings) }
                         }
-                    } else if (!exploring) {
-                        val s = session
-                        val fraction = when (page) {
-                            GameRoute.Lesson -> (s?.step ?: 0) / 4f
-                            GameRoute.Review -> ((s?.index ?: 0) + if (s?.solved == true) 1 else 0).toFloat() / (s?.questions?.size ?: 1).coerceAtLeast(1)
-                            else -> 1f
+                        Row(
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf(
+                                Triple(GameRoute.Explore, "探索", ZiyaGlyph.Island),
+                                Triple(GameRoute.Practice, "练习", ZiyaGlyph.Ear),
+                                Triple(GameRoute.Cards, "字卡", ZiyaGlyph.Cards),
+                                Triple(GameRoute.Garden, "花园", ZiyaGlyph.Flower),
+                            ).forEach { (destination, label, icon) ->
+                                FilterChip(
+                                    selected = page == destination,
+                                    onClick = { home(destination) },
+                                    label = { Text(label) },
+                                    leadingIcon = { ZiyaIcon(icon, modifier = Modifier.size(18.dp)) },
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                        .testTag("destination-${destination.name.lowercase()}"),
+                                )
+                            }
                         }
-                        if (page == GameRoute.Lesson) LessonSteps(s?.step ?: 0)
-                        else LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+                    }
+                }
+            } else {
+                Surface(color = KidCream) {
+                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            KidIconButton(
+                                icon = ZiyaGlyph.ArrowBack,
+                                description = "返回",
+                                onClick = { requestExit() },
+                                tag = "kid-back",
+                            )
+                            Spacer(Modifier.weight(1f))
+                            val total = when (page) {
+                                GameRoute.Lesson -> 4
+                                GameRoute.Review -> session?.questions?.size ?: 1
+                                else -> 1
+                            }
+                            val current = when (page) {
+                                GameRoute.Lesson -> session?.step ?: 0
+                                GameRoute.Review -> (session?.index ?: 0) + if (session?.solved == true) 1 else 0
+                                else -> 1
+                            }
+                            if (page == GameRoute.Lesson || page == GameRoute.Review) {
+                                KidProgressDots(total.coerceAtLeast(1), current.coerceIn(0, total.coerceAtLeast(1) - 1))
+                            }
+                        }
                     }
                 }
             }
         },
         bottomBar = {
-            if (exploring) NavigationBar {
-                listOf(
-                    Triple(GameRoute.Today, "今天", ZiyaGlyph.Book),
-                    Triple(GameRoute.Explore, "探索", ZiyaGlyph.Island),
-                    Triple(GameRoute.Cards, "字卡", ZiyaGlyph.Cards),
-                    Triple(GameRoute.Garden, "花园", ZiyaGlyph.Flower)
-                ).forEach { (destination, label, icon) ->
-                    NavigationBarItem(selected = page == destination || page == GameRoute.Practice && destination == GameRoute.Today,
-                        onClick = { home(destination) },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("destination-${destination.name.lowercase()}"),
-                        icon = { ZiyaIcon(icon) },
-                        label = { Text(label) })
-                }
-            }
-            else if (page == GameRoute.Lesson) {
-                Surface(tonalElevation = 3.dp) {
-                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(12.dp)) {
-                        val s = session
-                        Button(
-                            onClick = { if (session?.step == 3) finishLesson() else nextStep() },
-                            enabled = active && s != null && (s.step == 0 || s.step in 1..2 && s.solved || s.step == 3 && s.writingComplete),
-                            modifier = Modifier.testTag("lesson-next").fillMaxWidth().heightIn(min = 52.dp).semantics {
-                                if (s?.step == 3 && !s.writingComplete) contentDescription = "亲手写完，才能收集字卡"
-                            }
-                        ) {
-                            ZiyaIcon(if (s?.step == 3) ZiyaGlyph.Cards else ZiyaGlyph.ArrowForward)
-                            Spacer(Modifier.width(8.dp))
-                            Text(when (s?.step) { 0 -> "找一找"; 1 -> "组词"; 2 -> "写一写"; else -> "收下" })
-                        }
+            if (page == GameRoute.Lesson || page == GameRoute.Review) {
+                val s = session
+                KidFooter {
+                    if (page == GameRoute.Lesson) {
+                        KidBigButton(
+                            label = when (s?.step) {
+                                0 -> "我懂啦"
+                                1, 2 -> "下一题"
+                                else -> "收下字卡"
+                            },
+                            onClick = { if (s?.step == 3) finishLesson() else nextStep() },
+                            enabled = active && s != null &&
+                                (s.step == 0 || s.step in 1..2 && s.solved || s.step == 3 && s.writingComplete),
+                            icon = if (s?.step == 3) ZiyaGlyph.Cards else ZiyaGlyph.ArrowForward,
+                            tag = "lesson-next",
+                        )
+                    } else {
+                        KidBigButton(
+                            label = if (s?.index == s?.questions?.lastIndex) "收获" else "下一题",
+                            onClick = { nextQuestion() },
+                            enabled = active && s?.solved == true,
+                            icon = if (s?.index == s?.questions?.lastIndex) ZiyaGlyph.Chest else ZiyaGlyph.ArrowForward,
+                            tag = "review-next",
+                        )
                     }
                 }
             }
         }
     ) { insets ->
+        CompositionLocalProvider(LocalKidReduced provides systemReduced) {
         Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
-            Column(Modifier.fillMaxSize()) {
+            key(page) {
+            Column(Modifier.fillMaxSize().kidEntrance()) {
                 store.warning?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp)) }
                 when (page) {
-                    GameRoute.Today -> TodayScreen(entries, progress, journey,
-                        onContinue = { continueJourney() }, onExplore = { home(GameRoute.Explore) },
-                        onPractice = { home(GameRoute.Practice) })
+                    GameRoute.Today -> KidHomeScreen(
+                        entries = entries, progress = progress, journey = journey,
+                        onStart = { continueJourney() },
+                        onReview = { home(GameRoute.KidCards) },
+                        onSpeak = { speak(it) },
+                    )
+                    GameRoute.KidCards -> KidReviewScreen(
+                        learned = learned,
+                        onSpeak = { speak(it) },
+                        onStartReview = { startRound(learned.shuffled().take(5), "mixed") },
+                        onHome = { home() },
+                    )
                     GameRoute.Explore -> AdventureScreen(entries, progress, journey, { continueJourney() }, { beginLesson(it) })
                     GameRoute.Practice -> PracticeScreen(learned,
                         onPractice = { mode -> startRound(learned.shuffled().take(5), mode) },
@@ -505,38 +539,50 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                     GameRoute.Garden -> GardenScreen(entries, progress) { batch -> replayStation(batch) }
                     GameRoute.Lesson -> session?.let { s -> s.entry?.let { entry ->
                         key(s.id, s.step) {
-                            val scroll = rememberScrollState()
-                            val lessonModifier = if (s.step == 0 || s.step == 3) Modifier.verticalScroll(scroll) else Modifier
-                            Column(Modifier.fillMaxSize().testTag("lesson-step-${s.step + 1}").then(lessonModifier).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                when (s.step) {
-                                    0 -> {
-                                        CharacterStory(entry, active, { speak(it) }, Modifier.fillMaxWidth(), content = store.content,
-                                            soundEnabled = progress.sound,
-                                            onNarrate = { text, finished ->
-                                                if (isActive() && page == GameRoute.Lesson && session?.id == s.id && session?.step == 0) {
-                                                    voice.speak(text, store.progress.sound, finished)
-                                                } else finished(false)
-                                            }, onStopSpeech = { voice.stop() }, pauseRevision = pauseRevision,
-                                            reducedMotion = reducedMotion, onReducedMotionChange = { reducedMotion = it })
+                            when (s.step) {
+                                0 -> KidLearnScreen(
+                                    entry = entry, active = active, content = store.content,
+                                    soundEnabled = progress.sound,
+                                    onSpeak = { speak(it) },
+                                    onNarrate = { text, finished ->
+                                        if (isActive() && page == GameRoute.Lesson && session?.id == s.id && session?.step == 0) {
+                                            voice.speak(text, store.progress.sound, finished)
+                                        } else finished(false)
+                                    },
+                                    onStopSpeech = { voice.stop() },
+                                    pauseRevision = pauseRevision,
+                                    modifier = Modifier.testTag("lesson-step-1"),
+                                )
+                                1, 2 -> s.questions.getOrNull(s.step - 1)?.let { q ->
+                                    KidQuestionScreen(
+                                        question = q, content = store.content,
+                                        wrong = s.wrong, solved = s.solved,
+                                        onSelect = { char ->
+                                            val now = session
+                                            if (active && now?.id == s.id && now.step == s.step) answer(q, now, char)
+                                        },
+                                        onSpeak = { speak(it) },
+                                        modifier = Modifier.testTag("lesson-step-${s.step + 1}"),
+                                    )
+                                }
+                                else -> BoxWithConstraints(
+                                    Modifier.fillMaxSize().background(KidCream).testTag("lesson-step-4"),
+                                ) {
+                                    val wide = maxWidth > maxHeight
+                                    val card = @Composable {
+                                        KidCard {
+                                            Text(entry.pinyin, color = KidGreen, fontSize = 26.sp,
+                                                fontWeight = FontWeight.Bold)
+                                            KidHanzi(entry.char, if (wide) 120.sp else 150.sp)
+                                        }
                                     }
-                                    1, 2 -> s.questions.getOrNull(s.step - 1)?.let { q ->
-                                        ChoiceScreen(q, s.selected, s.wrong, s.solved, s.hint,
-                                            onSelect = { char ->
-                                                val now = session
-                                                if (active && now?.id == s.id && now.step == s.step && !now.solved && char !in now.wrong && q.options.any { it.char == char }) session = now.copy(selected = char)
-                                            }, onCheck = { checkAnswer() }, onHint = {
-                                                val now = session
-                                                if (active && now?.id == s.id) session = now.copy(hint = !now.hint)
-                                            }, onSpeak = { speak(it) })
-                                    }
-                                    3 -> {
+                                    val canvas = @Composable {
                                         StrokePractice(entry, active, onComplete = {
                                             val now = session
                                             if (active && page == GameRoute.Lesson && now?.id == s.id && now.step == 3 && !now.writingComplete) {
                                                 session = now.copy(writingComplete = true)
                                                 val p = store.progress
                                                 save(p.copy(traced = p.traced + entry.char))
-                                                // Keep the completed-stroke visual feedback; celebrate on collection only.
                                             }
                                         }, modifier = Modifier.fillMaxWidth(), onReset = {
                                             val now = session
@@ -545,36 +591,45 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                                             }
                                         }, onSpeak = { speak(writingInstruction) })
                                     }
+                                    Column(
+                                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        if (wide) {
+                                            Row(
+                                                Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Box(Modifier.weight(1f)) { card() }
+                                                Box(Modifier.weight(1f)) { canvas() }
+                                            }
+                                        } else {
+                                            card()
+                                            canvas()
+                                        }
+                                    }
                                 }
                             }
                         }
                     } }
                     GameRoute.Reward -> session?.let { s -> s.entry?.let { entry ->
-                        CharacterReward(entry, s.newFriend, { continueJourney() }, { home() }, reduceMotion = reducedMotion)
+                        KidDoneScreen(entry, s.newFriend, { continueJourney() }, { home() }, reduceMotion = reducedMotion)
                     } }
                     GameRoute.Review -> session?.let { s -> s.questions.getOrNull(s.index)?.let { q ->
                         key(s.id, s.index) {
-                            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("${s.index + 1} / ${s.questions.size}",
-                                    modifier = Modifier.testTag("review-progress").semantics {
-                                        contentDescription = "第 ${s.index + 1} 题，共 ${s.questions.size} 题"
-                                    }, style = MaterialTheme.typography.titleMedium)
-                                Box(Modifier.weight(1f).fillMaxWidth()) {
-                                ChoiceScreen(q, s.selected, s.wrong, s.solved, s.hint,
-                                    onSelect = { char ->
-                                        val now = session
-                                        if (active && now?.id == s.id && now.index == s.index && !now.solved && char !in now.wrong && q.options.any { it.char == char }) session = now.copy(selected = char)
-                                    }, onCheck = { checkAnswer() }, onHint = {
-                                        val now = session
-                                        if (active && now?.id == s.id) session = now.copy(hint = !now.hint)
-                                    }, onSpeak = { speak(it) })
-                                }
-                                Button(onClick = { nextQuestion() }, enabled = active && s.solved, modifier = Modifier.testTag("review-next").fillMaxWidth().heightIn(min = 52.dp)) {
-                                    ZiyaIcon(if (s.index == s.questions.lastIndex) ZiyaGlyph.Chest else ZiyaGlyph.ArrowForward)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(if (s.index == s.questions.lastIndex) "收获" else "下一题")
-                                }
-                            }
+                            KidQuestionScreen(
+                                question = q, content = store.content,
+                                wrong = s.wrong, solved = s.solved,
+                                onSelect = { char ->
+                                    val now = session
+                                    if (active && now?.id == s.id && now.index == s.index) answer(q, now, char)
+                                },
+                                onSpeak = { speak(it) },
+                                modifier = Modifier.testTag("review-question"),
+                            )
                         }
                     } }
                     GameRoute.Treasure -> session?.let { s ->
@@ -582,13 +637,15 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                             missedCount = s.missed.size, onOpen = { openTreasure() },
                             onHome = {
                                 if (!s.opened) requestExit()
-                                else if (s.stationEnd != null) home() else home(GameRoute.Practice)
+                                else if (s.stationEnd != null) home() else home(GameRoute.KidCards)
                             }, onRetry = {
                                 if (s.opened) startRound(entries.filter { it.char in s.missed })
                             }, answers = s.questions.map { it.answer }.distinctBy { it.char }, onSpeak = { speak(it) })
                     }
                 }
             }
+            }
+        }
         }
     }
     if (exitOpen) AlertDialog(
@@ -598,7 +655,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
             ZiyaIcon(ZiyaGlyph.Play); Spacer(Modifier.width(8.dp)); Text("继续")
         } },
         dismissButton = { TextButton(onClick = { home() }, modifier = Modifier.heightIn(min = 48.dp)) {
-            ZiyaIcon(ZiyaGlyph.Island); Spacer(Modifier.width(8.dp)); Text("回地图")
+            ZiyaIcon(ZiyaGlyph.Island); Spacer(Modifier.width(8.dp)); Text("回首页")
         } }
     )
     if (parentOpen) ContentUpdatePanel(
@@ -609,6 +666,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
         checking = checking,
         pendingVersion = pendingContent?.version,
         onCheck = { checkContent(true) },
-        onDismiss = { voice.stop(); parentOpen = false }
+        onDismiss = { voice.stop(); parentOpen = false },
+        onOpenParentPages = { voice.stop(); parentOpen = false; home(GameRoute.Explore) },
     )
 }

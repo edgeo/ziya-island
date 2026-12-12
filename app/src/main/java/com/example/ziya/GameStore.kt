@@ -32,6 +32,20 @@ class GameStore(context: Context, initialContent: ContentSnapshot = ContentSnaps
     private val builtin: List<Entry> = readArray("characters.json").objects(1000).map(::parseEntry)
     private val builtinByChar: Map<String, Entry> = builtin.associateBy { it.char }
     val builtinChars: Set<String> = builtinByChar.keys
+    /** Scene id per packaged character: lets picture questions avoid same-picture distractors. */
+    private val packagedScenes: Map<String, String> by lazy {
+        runCatching {
+            val root = JSONObject(assetText("character-stories.json"))
+            buildMap {
+                val keys = root.keys()
+                while (keys.hasNext()) {
+                    val char = keys.next()
+                    runCatching { root.getJSONObject(char).optString("scene").takeIf { it.isNotBlank() } }
+                        .getOrNull()?.let { put(char, it) }
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
     private var custom: List<Entry> = emptyList()
 
     // A single immutable view lets IO validation read a consistent installed route without
@@ -49,7 +63,9 @@ class GameStore(context: Context, initialContent: ContentSnapshot = ContentSnaps
     }
     private val rules = GameRules(
         readings = { char -> readingTable.optJSONArray(char)?.strings().orEmpty() },
-        hasStrokes = { it in strokeChars }, phrases = { phraseTable }
+        hasStrokes = { it in strokeChars }, phrases = { phraseTable },
+        // Match StoryAssets.story, which prefers an installed remote story over the packaged one.
+        sceneOf = { char -> installed.content.stories[char]?.scene ?: packagedScenes[char] }
     )
 
     var entries: List<Entry> by mutableStateOf(builtin)

@@ -72,7 +72,9 @@ fun Progress.stationBatches(entries: List<Entry>): List<List<Entry>> {
 class GameRules(
     private val readings: (String) -> List<String>,
     private val hasStrokes: (String) -> Boolean = { true },
-    private val phrases: () -> Map<String, List<String>> = { emptyMap() }
+    private val phrases: () -> Map<String, List<String>> = { emptyMap() },
+    /** Story scene of a character, used to keep picture distractors visually unambiguous. */
+    private val sceneOf: (String) -> String? = { null }
 ) {
     private val unsuitable = Regex("色情|情色|淫|裸体|性交|性爱|性器官|做爱|约炮|强奸|嫖娼|赌博|博彩|毒品|吸毒|杀|虐待|枪|炸弹|爆炸|砍人|砍头|斩首|血腥|暴力|殴打|打架|打人|打死")
     private fun clean(s: String) = Normalizer.normalize(s.trim(), Normalizer.Form.NFC)
@@ -163,18 +165,30 @@ class GameRules(
     }
 
     fun round(targets: List<Entry>, mode: String = "mixed", pool: List<Entry>, random: Random = Random.Default): List<Question> {
-        require(mode in setOf("mixed", "pinyin", "word"))
+        require(mode in setOf("mixed", "pinyin", "word", "picture"))
         return targets.distinctBy { it.char }.shuffled(random).mapIndexed { index, answer ->
-            val requested = if (mode == "mixed") if (index % 2 == 0) "pinyin" else "word" else mode
+            val requested = if (mode == "mixed") listOf("pinyin", "word", "picture")[index % 3] else mode
+            // A picture question needs a real scene; otherwise it degrades to listening.
+            val scene = if (requested == "picture") sceneOf(answer.char) else null
             val word = if (requested == "word") answer.words.firstOrNull { answer.char in it } else null
-            val kind = if (word == null) "pinyin" else "word"
+            val kind = when {
+                scene != null -> "picture"
+                word != null -> "word"
+                else -> "pinyin"
+            }
             val answerSounds = (readings(answer.char) + answer.pinyin).toSet()
             val distractors = pool.distinctBy { it.char }.filter { other ->
                 other.char != answer.char && (readings(other.char) + other.pinyin).none { it in answerSounds } &&
-                    (word == null || other.char !in word)
+                    (word == null || other.char !in word) &&
+                    (scene == null || sceneOf(other.char) != scene)
             }.shuffled(random).take(2)
             Question(answer, (listOf(answer) + distractors).shuffled(random), kind,
-                if (word == null) answer.pinyin else word.replaceFirst(answer.char, "□"), word)
+                when (kind) {
+                    "word" -> word!!.replaceFirst(answer.char, "□")
+                    // The picture itself is the prompt; a pinyin prompt would leak the answer.
+                    "picture" -> ""
+                    else -> answer.pinyin
+                }, word)
         }
     }
 }

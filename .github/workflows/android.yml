@@ -1,0 +1,143 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Gradle wrapper 9.6.0
+        run: grep -Eq '^distributionUrl=.*gradle-9\.6\.0-(bin|all)\.zip[[:space:]]*$' gradle/wrapper/gradle-wrapper.properties
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK, run unit tests and lint
+        env:
+          ZIYA_CONTENT_MANIFEST_URL: ${{ vars.ZIYA_CONTENT_MANIFEST_URL }}
+          ZIYA_SIGNING_KEYSTORE_BASE64: ${{ secrets.ZIYA_SIGNING_KEYSTORE_BASE64 }}
+          ZIYA_SIGNING_STORE_PASSWORD: ${{ secrets.ZIYA_SIGNING_STORE_PASSWORD }}
+          ZIYA_SIGNING_KEY_ALIAS: ${{ secrets.ZIYA_SIGNING_KEY_ALIAS }}
+          ZIYA_SIGNING_KEY_PASSWORD: ${{ secrets.ZIYA_SIGNING_KEY_PASSWORD }}
+        run: |
+          signing=()
+          if [[ -n "$ZIYA_SIGNING_KEYSTORE_BASE64" ]]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$ZIYA_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+            signing=(
+              "-Pandroid.injected.signing.store.file=$HOME/.android/debug.keystore"
+              "-Pandroid.injected.signing.store.password=$ZIYA_SIGNING_STORE_PASSWORD"
+              "-Pandroid.injected.signing.key.alias=$ZIYA_SIGNING_KEY_ALIAS"
+              "-Pandroid.injected.signing.key.password=$ZIYA_SIGNING_KEY_PASSWORD"
+            )
+          fi
+          bash ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --continue --no-configuration-cache -PziyaContentManifestUrl="$ZIYA_CONTENT_MANIFEST_URL" "${signing[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ziya-island-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: warn
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: debug
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ZIYA_SIGNING_STORE_PASSWORD: ${{ secrets.ZIYA_SIGNING_STORE_PASSWORD }}
+      ZIYA_SIGNING_KEY_ALIAS: ${{ secrets.ZIYA_SIGNING_KEY_ALIAS }}
+      ZIYA_SIGNING_KEY_PASSWORD: ${{ secrets.ZIYA_SIGNING_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare release signing
+        env:
+          ZIYA_SIGNING_KEYSTORE_BASE64: ${{ secrets.ZIYA_SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          for secret in ZIYA_SIGNING_KEYSTORE_BASE64 ZIYA_SIGNING_STORE_PASSWORD ZIYA_SIGNING_KEY_ALIAS ZIYA_SIGNING_KEY_PASSWORD; do
+            if [[ -z "${!secret}" ]]; then
+              echo "::error::Missing required signing secret: $secret"
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$ZIYA_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ziya-release.keystore"
+          echo "ZIYA_SIGNING_STORE_FILE=$RUNNER_TEMP/ziya-release.keystore" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Build signed release APK
+        env:
+          ZIYA_CONTENT_MANIFEST_URL: ${{ vars.ZIYA_CONTENT_MANIFEST_URL }}
+        run: bash ./gradlew :app:assembleRelease --no-configuration-cache -PziyaContentManifestUrl="$ZIYA_CONTENT_MANIFEST_URL"
+      - name: Verify version and signature, prepare attachments
+        run: |
+          output=app/build/outputs/apk/release
+          metadata="$output/output-metadata.json"
+          apk="$(jq -er '.elements | if length == 1 then .[0].outputFile else error("Expected exactly one release APK") end' "$metadata")"
+          version="$(jq -er '.elements[0].versionName' "$metadata")"
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME must equal v$version (app versionName)."
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$output/$apk"
+          mkdir -p "$RUNNER_TEMP/release"
+          cp "$output/$apk" "$RUNNER_TEMP/release/ziya-island.apk"
+          cd "$RUNNER_TEMP/release"
+          sha256sum ziya-island.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ziya-island-release
+          path: |
+            ${{ runner.temp }}/release/ziya-island.apk
+            ${{ runner.temp }}/release/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
+          下载最新版：[ziya-island.apk](${{ github.server_url }}/${{ github.repository }}/releases/latest/download/ziya-island.apk)
+
+          升级时下载 APK 并直接覆盖安装，即可保留应用数据，无需卸载旧版。
+
+          SHA256 校验值：[SHA256SUMS.txt](${{ github.server_url }}/${{ github.repository }}/releases/latest/download/SHA256SUMS.txt)
+          EOF
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/release/ziya-island.apk" "$RUNNER_TEMP/release/SHA256SUMS.txt" --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false

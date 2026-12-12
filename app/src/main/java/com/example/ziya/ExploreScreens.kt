@@ -1,14 +1,20 @@
 package com.example.ziya
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +23,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
@@ -29,6 +37,7 @@ import androidx.compose.ui.window.Dialog
 import java.text.Normalizer
 import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.sin
 
 private val ExploreCream = Color(0xFFFAFBF5)
 private val ExploreGreen = Color(0xFF34765A)
@@ -39,8 +48,8 @@ private val ExploreMint = Color(0xFFEDF4E8)
 private val ExploreMuted = Color(0xFF607361)
 
 @Composable
-private fun ExploreHeading(eyebrow: String, title: String, description: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+private fun ExploreHeading(eyebrow: String, title: String, description: String, index: Int = 0) {
+    Column(Modifier.kidEntrance(index = index), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(eyebrow, color = ExploreGreen, fontSize = 12.sp)
         Text(title, color = ExploreInk, fontSize = 25.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { heading() })
@@ -52,31 +61,40 @@ private fun ExploreHeading(eyebrow: String, title: String, description: String) 
 private fun ExploreCard(
     modifier: Modifier = Modifier,
     color: Color = Color(0xFFFFFEF8),
+    index: Int = 0,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(modifier = modifier.fillMaxWidth(), color = color, shape = RoundedCornerShape(24.dp)) {
+    Surface(
+        modifier = modifier.fillMaxWidth().kidEntrance(index = index, staggerMillis = 55),
+        color = color,
+        shape = RoundedCornerShape(24.dp),
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
 @Composable
 private fun ExploreButton(label: String, enabled: Boolean = true, icon: ZiyaGlyph? = null, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = ExploreGreen, contentColor = Color.White),
-        shape = RoundedCornerShape(16.dp)) {
-        if (icon != null) {
-            ZiyaIcon(icon)
-            Spacer(Modifier.width(8.dp))
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Box(Modifier.fillMaxWidth().kidSquish(pressed)) {
+        Button(onClick = onClick, enabled = enabled, interactionSource = interaction,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = ExploreGreen, contentColor = Color.White),
+            shape = RoundedCornerShape(16.dp)) {
+            if (icon != null) {
+                ZiyaIcon(icon)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(label, fontSize = 16.sp, textAlign = TextAlign.Center)
         }
-        Text(label, fontSize = 16.sp, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 private fun ExploreBunny(modifier: Modifier = Modifier) {
     Image(painterResource(R.drawable.reading_bunny), contentDescription = "抱着故事书、陪你成长的小芽兔",
-        modifier = modifier.size(96.dp))
+        modifier = modifier.size(96.dp).kidFloat(amplitude = 5.dp))
 }
 
 @Composable
@@ -90,9 +108,10 @@ private fun ExploreSection(title: String, note: String? = null) {
 
 @Composable
 private fun ExploreMeter(value: Int, total: Int, label: String) {
-    val fraction = if (total > 0) (value.toFloat() / total).coerceIn(0f, 1f) else 0f
+    val target = if (total > 0) (value.toFloat() / total).coerceIn(0f, 1f) else 0f
+    val fraction by animateFloatAsState(target, tween(700, easing = FastOutSlowInEasing), label = "explore-meter")
     Box(Modifier.fillMaxWidth().height(9.dp).background(Color(0xFFE0E8D7), RoundedCornerShape(20.dp))
-        .semantics { contentDescription = label; progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f) }) {
+        .semantics { contentDescription = label; progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f) }) {
         Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(ExploreGreen, RoundedCornerShape(20.dp)))
     }
 }
@@ -108,6 +127,22 @@ private fun stationTitle(category: String?, chapter: Int): String {
         else -> listOf("认识新朋友", "奇妙汉字花园")
     }
     return titles[(chapter.coerceAtLeast(1) - 1) % titles.size]
+}
+
+/** A winding dotted trail between two stations; it turns gold once the leaf above is earned. */
+@Composable
+private fun ExploreTrail(completed: Boolean, modifier: Modifier = Modifier) {
+    val dots = remember { List(7) { it } }
+    val tint = if (completed) ExploreGold else Color(0xFFC9D6C2)
+    Canvas(modifier.clearAndSetSemantics { }) {
+        val sway = size.width * 0.16f
+        dots.forEach { index ->
+            val fraction = index / (dots.size - 1f)
+            val x = size.width * fraction
+            val y = size.height / 2f + sin(fraction * Math.PI).toFloat() * sway
+            drawCircle(tint, 3.5.dp.toPx(), Offset(x, y))
+        }
+    }
 }
 
 @Composable
@@ -138,7 +173,7 @@ fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().kidEntrance(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("早上好，小芽", color = ExploreGreen, fontSize = 13.sp)
                     Text("今天学什么？", color = ExploreInk, fontSize = 28.sp, fontWeight = FontWeight.Bold,
@@ -153,6 +188,7 @@ fun TodayScreen(
                 modifier = Modifier.testTag("today-task-card").semantics {
                     contentDescription = "今日任务：$taskTitle"
                 },
+                index = 1,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(shape = RoundedCornerShape(20.dp), color = ExplorePeach) {
@@ -182,7 +218,7 @@ fun TodayScreen(
             }
         }
         item {
-            ExploreCard(color = ExploreMint) {
+            ExploreCard(color = ExploreMint, index = 2) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ZiyaIcon(ZiyaGlyph.Leaf, tint = ExploreGreen)
                     Text("今天的成长", color = ExploreInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -194,7 +230,7 @@ fun TodayScreen(
             }
         }
         item {
-            ExploreCard(color = Color(0xFFEAF2E8)) {
+            ExploreCard(color = Color(0xFFEAF2E8), index = 3) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("去小岛逛逛", color = ExploreInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -206,7 +242,7 @@ fun TodayScreen(
             }
         }
         item {
-            ExploreCard {
+            ExploreCard(index = 4) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("想再玩一会儿？", color = ExploreInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -242,7 +278,7 @@ fun AdventureScreen(
     LazyColumn(Modifier.fillMaxSize().background(ExploreCream).testTag("explore-map"), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            ExploreCard(color = Color(0xFFFFF7E6)) {
+            ExploreCard(color = Color(0xFFFFF7E6), index = 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -260,7 +296,7 @@ fun AdventureScreen(
             }
         }
         item {
-            ExploreCard(color = ExploreMint) {
+            ExploreCard(color = ExploreMint, index = 1) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ZiyaIcon(ZiyaGlyph.Leaf, tint = ExploreGreen)
                     Text("${learned.size} 片叶子", color = ExploreInk, fontWeight = FontWeight.Bold)
@@ -270,7 +306,7 @@ fun AdventureScreen(
             }
         }
         if (batch.isNotEmpty()) item {
-            ExploreCard(color = Color(0xFFEAF2E8)) {
+            ExploreCard(color = Color(0xFFEAF2E8), index = 2) {
                 ExploreSection("第 $chapter 站 · ${stationTitle(batch.firstOrNull()?.category, chapter)}", "当前小径 · $done / ${batch.size} 片叶子")
                 ExploreMeter(done, batch.size, "本站已学会 $done 个字，共 ${batch.size} 个")
                 batch.forEachIndexed { index, entry ->
@@ -281,6 +317,8 @@ fun AdventureScreen(
                             if (active) Text("你在这里 ↓", color = ExploreGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Surface(onClick = { onLesson(entry) }, enabled = completed || active,
                                 modifier = Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(min = 88.dp)
+                                    .shadow(if (active) 10.dp else 4.dp, RoundedCornerShape(25.dp), clip = false,
+                                        ambientColor = ExploreGreen.copy(alpha = 0.2f), spotColor = ExploreGreen.copy(alpha = 0.28f))
                                     .semantics { contentDescription = "${if (completed) "重温" else if (active) "学习" else "尚未解锁"}${entry.char}" },
                                 shape = RoundedCornerShape(25.dp),
                                 color = if (completed) ExploreGold else if (active) ExploreGreen else Color(0xFFE0E5D8)) {
@@ -303,24 +341,29 @@ fun AdventureScreen(
                             }
                         }
                     }
-                    Text("· · ·", Modifier.fillMaxWidth(), color = ExploreMuted, textAlign = TextAlign.Center)
+                    if (index != batch.lastIndex) {
+                        ExploreTrail(
+                            completed = completed,
+                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                        )
+                    }
                 }
                 ExploreButton(if (canReview) "找字挑战" else "宝箱尚未解锁", canReview,
                     icon = if (canReview) ZiyaGlyph.Chest else ZiyaGlyph.Lock, onClick = onContinue)
             }
         }
         item {
-            ExploreCard {
+            ExploreCard(index = 3) {
                 ExploreSection("我的汉字花园", "已学会 ${learned.size} / ${entries.size} 字 · ${progress.stars} 颗星星")
                 ExploreMeter(learned.size, entries.size, "共学会 ${learned.size} 个汉字")
                 ZiyaIcon(ZiyaGlyph.Flower, tint = ExploreGreen)
             }
         }
         if (stations.size > 1) item { ExploreSection("小岛小径") }
-        items(stations.withIndex().filter { it.index + 1 != chapter }, key = { "station-${it.index}" }) { indexed ->
+        itemsIndexed(stations.withIndex().filter { it.index + 1 != chapter }, key = { _, item -> "station-${item.index}" }) { row, indexed ->
             val number = indexed.index + 1
             val old = number < chapter || journey.complete
-            ExploreCard {
+            ExploreCard(index = row + 4) {
                 ExploreSection("第 $number 站 · ${stationTitle(indexed.value.firstOrNull()?.category, number)}", if (old) "重温小径" else "未解锁")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     indexed.value.forEach { entry ->
@@ -352,9 +395,9 @@ fun PracticeScreen(
     onContinue: () -> Unit = {}, onLesson: (Entry) -> Unit = {}
 ) {
     LazyColumn(Modifier.fillMaxSize().background(ExploreCream), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { ExploreHeading("一起玩", "小芽的练习小屋", "") }
+        item { ExploreHeading("一起玩", "小芽的练习小屋", "", index = 0) }
         item {
-            ExploreCard(color = ExploreMint) {
+            ExploreCard(color = ExploreMint, index = 1) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ExploreBunny()
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -365,8 +408,8 @@ fun PracticeScreen(
                 if (learned.isEmpty()) ExploreButton("开始探险", onClick = onContinue)
             }
         }
-        items(listOf("pinyin", "word")) { mode ->
-            ExploreCard(color = if (mode == "pinyin") ExploreMint else ExplorePeach) {
+        itemsIndexed(listOf("pinyin", "word")) { index, mode ->
+            ExploreCard(color = if (mode == "pinyin") ExploreMint else ExplorePeach, index = index + 2) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ZiyaIcon(if (mode == "pinyin") ZiyaGlyph.Ear else ZiyaGlyph.Puzzle,
                         modifier = Modifier.size(48.dp), tint = ExploreGreen)
@@ -377,7 +420,7 @@ fun PracticeScreen(
             }
         }
         if (learned.isNotEmpty()) item {
-            ExploreCard {
+            ExploreCard(index = 4) {
                 ExploreSection("最近认识的朋友")
                 learned.takeLast(8).chunked(4).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -444,12 +487,14 @@ fun LibraryScreen(
                 Text("${visible.size} 张字卡", color = ExploreMuted, fontSize = 12.sp)
             }
         }
-        items(visible, key = { it.char }) { entry ->
+        itemsIndexed(visible, key = { _, entry -> entry.char }) { index, entry ->
             val collected = entry.char in learned
             val unlocked = collected || entry.char == nextChar
             Surface(onClick = { detailChar = entry.char; onDetailOpened(entry.char) }, enabled = unlocked, shape = RoundedCornerShape(18.dp),
                 color = if (unlocked) ExploreMint else Color(0xFFEDF0E6),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 164.dp).semantics { contentDescription = "${if (collected) "查看已学习字卡" else if (unlocked) "认识" else "尚未解锁"}${entry.char}" }) {
+                modifier = Modifier.fillMaxWidth().heightIn(min = 164.dp)
+                    .kidEntrance(index = index, staggerMillis = 35, rise = 12.dp)
+                    .semantics { contentDescription = "${if (collected) "查看已学习字卡" else if (unlocked) "认识" else "尚未解锁"}${entry.char}" }) {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(entry.pinyin, color = ExploreMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
                     Text(entry.char, color = if (unlocked) ExploreInk else ExploreMuted, fontSize = 42.sp)
@@ -461,7 +506,7 @@ fun LibraryScreen(
             }
         }
         if (visible.isEmpty()) item(span = { GridItemSpan(3) }) {
-            ExploreCard {
+            ExploreCard(index = 0) {
                 ExploreBunny(Modifier.align(Alignment.CenterHorizontally))
                 ExploreSection(if (query.isNotBlank()) "换个词找找看" else if (entries.isEmpty()) "新的朋友，还在路上" else "这里还没有字卡",
                     if (query.isNotBlank()) "汉字 · 拼音 · 词语" else "认字 + 描写 → 收集字卡")
@@ -554,13 +599,13 @@ fun GardenScreen(entries: List<Entry>, progress: Progress, onReview: (List<Entry
                 if (batches.isEmpty()) Text("花田还在等第一颗种子。请家长添加汉字朋友，再开启探险。", color = ExploreMuted)
             }
         }
-        items(batches.withIndex().toList(), key = { "plot-${it.index}" }) { (index, batch) ->
+        itemsIndexed(batches.withIndex().toList(), key = { _, item -> "plot-${item.index}" }) { row, (index, batch) ->
             val bloomed = ends[index] <= progress.reviewedThrough
             Surface(onClick = { onReview(batch) }, enabled = bloomed,
                 shape = RoundedCornerShape(18.dp), color = if (bloomed) Color(0xFFFFF3CF) else ExploreMint,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 154.dp).semantics {
                     contentDescription = "第 ${index + 1} 站，${batch.joinToString("、") { it.char }}，${if (bloomed) "小花已开放，点按重温" else "小花尚未开放"}"
-                }) {
+                }.kidEntrance(index = row, staggerMillis = 35, rise = 12.dp)) {
                 Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ZiyaIcon(if (bloomed) ZiyaGlyph.Flower else ZiyaGlyph.Lock,
                         modifier = Modifier.size(48.dp), tint = if (bloomed) Color(0xFFAB7426) else ExploreMuted)

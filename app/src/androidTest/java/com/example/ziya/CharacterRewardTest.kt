@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,6 +21,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CharacterRewardTest {
     @get:Rule val compose = createComposeRule()
+    // Ambient loops never reach Compose idleness; the hero must still settle to a stable pose.
+    @Before fun disableAmbientMotion() { KidMotion.ambientEnabled = false }
     private val entry = Entry("日", "rì", listOf("日出", "日子"), "太阳。", "nature")
     private var continues = 0
     private var homes = 0

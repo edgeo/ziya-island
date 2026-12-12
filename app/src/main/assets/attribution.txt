@@ -112,12 +112,24 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===== 汉字与故事朗读音频 =====
+当前生成成品：Qwen3-TTS / Serena（02A）
+本次选用 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice，固定 revision 0c0e3051f131929182e2c023b9537f8b1c68adfe，使用模型自带的普通话女声 Serena（模型配置 speaker token 3066）。官方模型来源：https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/tree/0c0e3051f131929182e2c023b9537f8b1c68adfe 。模型声明 Apache-2.0；许可证官方全文：https://www.apache.org/licenses/LICENSE-2.0 。
+固定权重 SHA-256：model.safetensors 为 38b1d5971bdbd982b561cccec982669a53b0537c3cf5e9bd4778ed07bb2f5137；speech_tokenizer/model.safetensors 为 836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258。固定 revision、权重与小型推理配置文件的核验规则见 tools/audio/qwen3.py。
+本次已全部生成、校验并替换 419 条 Qwen3-TTS / Serena 课程朗读音频：characters.json 中 60 个单字、116 个去重词语、60 条 meaning 释义，character-stories.json 中 180 条故事帧，以及 3 条固定提示「从圆点出发，顺着箭头写。」「看图，选汉字。」「没关系，再试一次。」。成品合计 841.315 秒、10534468 字节。单字「日」以 inputText="日。" 单独合成；所有文件名保持为原始朗读文本 UTF-8 的 SHA-256 加 .mp3，包括原始文本「日」的文件名，运行时从 APK 离线读取。
+生成环境为 Windows x64 / Python 3.13、本地 CPU，使用 qwen-tts 0.1.1、torch 2.10.0+cpu、transformers 4.57.3、accelerate 1.12.0；依赖固定版本见 tools/audio/requirements-qwen3.txt。tools/audio/qwen3.py 使用 Chinese / Serena、non_streaming_mode=True 合成；普通条目按类型设置教师朗读指令，批量上限 4，实际种子由批次及尝试号派生。单字「日」使用 instruct=""（空指令）、实际 RNG seed=20261212、batch=1；其他参数与逐次生成环境见脚本及对应报告。此过程使用本地模型推理，不向远端语音服务发送课程文本。
+仅裁切边缘静音，保留前 60ms、后 120ms 余量，不裁切内部停顿，不变速或变调；以有声 RMS -21 dBFS 为目标进行有界增益调整（最多 ±6dB、峰值上限 -2dBFS）。imageio-ffmpeg 0.6.0 / FFmpeg 将音频转换为 24 kHz 单声道、96 kbps MP3。完整解码、信号测量、文本映射、源文件与模型校验、原音频备份及安装检查规则见 tools/audio/qwen3.py；自动信号检查及 ASR 筛查不等于人工听审或声调验收，本批没有人工逐条听审。
+两份当前报告均为 Qwen3-TTS / Serena 批次且状态为 installed：tools/audio/report.json 对应 357 条单字、词语、故事与书写提示，tools/audio/prompts-report.json 对应 62 条（60 条释义及另 2 条提示），合计 419 条。历史 Kokoro 的完成量、时长与检查记录仅适用于历史批次，不作为这两份当前报告的结果。Qwen 批次的生成参数、环境、逐条校验和与检查结果以 tools/audio/qwen3.py 及对应报告为准；419 条完整解码、源/模型哈希、波形处理及备份校验通过，安装后音频和报告哈希复核通过。
+随 APK 分发的仅为项目生成音频；模型权重、语音 tokenizer、训练录音、Python 推理与转换程序、依赖环境、脚本和报告均不作为 APK 资源分发。本项目对其中有权授权的音频输出按根目录 LICENSE 的 MIT 条款发布；模型的 Apache-2.0 许可与音频输出的项目 MIT 授权分别适用，不将模型许可作为课程文本或其他第三方表达的授权。
+
+历史来源：Kokoro v1.1-zh / zf_001
+以下保留先前 Kokoro 批次的来源、固定 revision、第三方归属、参数与检查记录；其中完成量、时长和检查结论仅对应该历史批次。
 内置 357 条 MP3 已全部替换为本地神经语音：Kokoro v1.1-zh，普通话女声 zf_001（speaker ID 3）。无 gTTS/Google 翻译录音残留。覆盖 characters.json 中 60 个单字、116 个去重词语、character-stories.json 中 180 条故事帧，以及固定提示「从圆点出发，顺着箭头写。」。
 模型来源：https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh ，模型卡 revision 01e7505bd6a7a2ac4975463114c3a7650a9f7218，声明 Apache-2.0；作者 hexgrad / @rzvzn。模型卡说明中文训练数据由龙猫数据（LongMaoData）免费且宽松授权提供。该声明是上游来源说明，不代表本项目独立审计了训练语料。
 使用 k2-fsa 的 int8 ONNX 转换：https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_1 ，固定 revision 1355334be009ccce397060ee639a874137a128fa；其 LICENSE 为 Apache License 2.0。模型 SHA-256: 05d793700b0b507f760c183c0e39bdd6a97b43d32fdc7bf7b54a5179f1b11222；voices.bin SHA-256: e64a5a581d8c2a350d848f51c3121657cd83aa07ed6109172177345874a7244c。二者已对照上游 LFS SHA-256 验证。
 构建前使用 sherpa-onnx 1.12.40（Apache-2.0）CPU 本地合成；音频为生成输出，不包含模型权重、训练录音或推理程序。仅此生成音频随 APK 分发，不将模型/工具许可证误用为原课程文本的许可。Apache-2.0 许可证：https://www.apache.org/licenses/LICENSE-2.0 。构建工具 imageio-ffmpeg 0.6.0 / FFmpeg 将 WAV 转为 24 kHz 单声道、96 kbps MP3；这些工具不随 APK 分发。
 单字 speed=0.78、词语 speed=0.95、故事和提示 speed=1.0。仅裁切边缘静音，保留前 60ms、后 120ms 安全余量，不裁切内部停顿；以有声 RMS -21 dBFS 为目标作有界增益调整（最多 ±6dB、峰值限制 -2dBFS）。全部 60 个单字的音素及声调与课程 pinyin 核对通过，包括多音字；未保留任何旧录音。未进行人工听审，不声称已主观验证音色温暖度或每句话的韵律；上下文多音字仍建议普通话教师听审。
 文件名仍为原始朗读文本 UTF-8 的 SHA-256，运行时完全离线读取；没有对应音频时回退设备语音。全部 357 条已完整解码验证，时长 0.5012–3.0415 秒，无削波、漏项或额外文件。可复现脚本、依赖版本、输入/输出校验和、单字读音及逐条信号检测报告见 tools/audio（不打包为 APK 资源）。生成过程没有向远端语音服务发送课程文本；仅端点可用性探测发送过一句公开课程文本「圆圆的太阳，照亮大地。」至 Edge，返回 403，未采用其输出。
+历史儿童流程追加 62 条 MP3：characters.json 中 60 条 meaning 释义，以及 2 条固定提示「看图，选汉字。」「没关系，再试一次。」。同一 Kokoro v1.1-zh / zf_001（speaker ID 3）、同一裁切与增益规则，由 tools/audio/prompts.py 生成并逐条通过完整解码校验；当时的逐条文本、文件名、时长与 SHA-256 记录于 tools/audio/prompts-report.json（该路径当前报告已更新为 Qwen3-TTS / Serena 批次）。该历史追加批次未覆盖或修改原有的 357 条；当时 assets/voice 共 419 个 MP3。释义与提示文本均为本项目自带课程内容，未向远端语音服务发送。
 
 
 ===== ReactDOM 19.3.1 — MIT =====
@@ -618,7 +630,7 @@ strokes.zip 与相关 stroke-characters.json 保持 Arphic Public License；ZIP 
 
 pinyin-pro 3.29.5 的完整原始 MIT 文本已在上文 pinyin-pro 3.29.5 — MIT 段保留，不重复追加。原始版权声明为 Copyright (c) 2022-present zh-lx；核对来源为官方 npm 包 https://registry.npmjs.org/pinyin-pro/-/pinyin-pro-3.29.5.tgz 中的 package/LICENSE。
 
-Kokoro 模型、ONNX 转换及 sherpa-onnx 推理工具的 Apache-2.0 许可适用于各自模型或程序，不自动决定生成音频或课程文本的许可。本项目不打包发布模型权重、声音包或推理程序，仅发布项目生成音频；对其中有权授权的音频输出，由 edgeo 按上述 MIT 条款授权。既有模型、工具来源、固定 revision 与校验和说明继续保留。
+当前选用的 Qwen3-TTS 模型，以及历史 Kokoro 模型、ONNX 转换及 sherpa-onnx 推理工具的 Apache-2.0 许可适用于各自模型或程序，不自动决定生成音频或课程文本的许可。本项目不打包发布模型权重、声音包或推理程序，仅发布项目生成音频；对其中有权授权的音频输出，由 edgeo 按上述 MIT 条款授权。模型、工具来源、固定 revision 与校验和说明见上文当前方案及历史来源记录。
 
 课程故事保留的 CUHK（香港中文大学）链接属于事实与学习参考来源，不表示该网站向本仓库授予许可，也不表示本项目可将其文字、图片或其他第三方表达重新授权。具体参考链接沿用 character-stories.json 中的现有记录。各类内容的来源、许可与完整文本位置见根目录 THIRD_PARTY_NOTICES.md。
 

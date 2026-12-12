@@ -89,6 +89,8 @@ fun CharacterStory(
     pauseRevision: Int = 0,
     reducedMotion: Boolean = false,
     onReducedMotionChange: (Boolean) -> Unit = {},
+    /** Child mode: no captions, no settings row, and touch targets sized for small fingers. */
+    kid: Boolean = false,
 ) {
     val context = LocalContext.current
     val systemReduced = systemAnimationsDisabled(context)
@@ -213,8 +215,9 @@ fun CharacterStory(
         ) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(content?.label ?: "汉字故事", color = StoryGreen, fontSize = 14.sp,
+                    if (!kid) Text(content?.label ?: "汉字故事", color = StoryGreen, fontSize = 14.sp,
                         fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    else Spacer(Modifier.weight(1f))
                     TextButton(
                         enabled = enabled && content != null,
                         onClick = {
@@ -228,7 +231,7 @@ fun CharacterStory(
                                 playing = true
                             }
                         },
-                        modifier = Modifier.size(48.dp).semantics {
+                        modifier = Modifier.size(if (kid) 72.dp else 48.dp).semantics {
                             contentDescription = if (playing) "暂停" else "播放"
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = StoryGreen),
@@ -243,7 +246,7 @@ fun CharacterStory(
                         finished = false
                         manualPose = false
                         playing = true
-                    }, modifier = Modifier.size(48.dp).semantics { contentDescription = "重播" },
+                    }, modifier = Modifier.size(if (kid) 72.dp else 48.dp).semantics { contentDescription = "重播" },
                         colors = ButtonDefaults.textButtonColors(contentColor = StoryGreen)) {
                         ZiyaIcon(ZiyaGlyph.Replay, contentDescription = null)
                     }
@@ -273,7 +276,7 @@ fun CharacterStory(
                         val selected = frame == index
                         Box(
                             Modifier
-                                .size(48.dp)
+                                .size(if (kid) 72.dp else 48.dp)
                                 .clickable(enabled = enabled && content != null, role = Role.Button) { selectFrame(index) }
                                 .testTag("story-dot-${index + 1}")
                                 .semantics {
@@ -284,48 +287,52 @@ fun CharacterStory(
                         ) {
                             Box(
                                 Modifier
-                                    .size(if (selected) 26.dp else 22.dp)
+                                    .size(if (selected) 30.dp else 24.dp)
                                     .clip(CircleShape)
                                     .background(if (selected) StoryGreen else Color(0xFFD9E4D5))
                             )
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(
-                        caption, color = StoryInk, fontSize = 15.sp,
-                        lineHeight = 23.sp,
-                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                    TextButton(enabled = enabled && content != null && soundEnabled, onClick = {
-                        stopPlayback()
-                        listening = true
-                    }, modifier = Modifier.size(48.dp).semantics { contentDescription = "朗读" },
-                        colors = ButtonDefaults.textButtonColors(contentColor = StoryGreen)) {
-                        ZiyaIcon(ZiyaGlyph.Speaker, contentDescription = null)
+                if (!kid) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(
+                            caption, color = StoryInk, fontSize = 15.sp,
+                            lineHeight = 23.sp,
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        TextButton(enabled = enabled && content != null && soundEnabled, onClick = {
+                            stopPlayback()
+                            listening = true
+                        }, modifier = Modifier.size(48.dp).semantics { contentDescription = "朗读" },
+                            colors = ButtonDefaults.textButtonColors(contentColor = StoryGreen)) {
+                            ZiyaIcon(ZiyaGlyph.Speaker, contentDescription = null)
+                        }
                     }
                 }
                 // A custom fallback already uses the meaning as its caption; do not
                 // show (and therefore re-read) the same sentence a second time.
-                if (content?.kind == "meaning" && frame == 1 && entry.meaning.isNotBlank() &&
+                if (!kid && content?.kind == "meaning" && frame == 1 && entry.meaning.isNotBlank() &&
                     caption.trim() != entry.meaning.trim()
                 ) {
                     Text(entry.meaning, color = StoryGreen, fontSize = 14.sp, lineHeight = 21.sp)
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(if (systemReduced) "已遵循系统：减少动态" else "减少动态效果",
-                        color = StoryGreen, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    Switch(checked = reduced, enabled = !systemReduced,
-                        onCheckedChange = onReducedMotionChange,
-                        modifier = Modifier.semantics { contentDescription = "减少动态效果" })
+                if (!kid) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(if (systemReduced) "已遵循系统：减少动态" else "减少动态效果",
+                            color = StoryGreen, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        Switch(checked = reduced, enabled = !systemReduced,
+                            onCheckedChange = onReducedMotionChange,
+                            modifier = Modifier.semantics { contentDescription = "减少动态效果" })
+                    }
                 }
             }
         }
     }
 }
 
-private fun drawStoryFrame(
+internal fun drawStoryFrame(
     canvas: AndroidCanvas, story: StoryContent, entry: Entry, image: Bitmap?,
     frame: Int, elapsed: Long, staticPose: Boolean,
 ) {

@@ -1,6 +1,7 @@
 package com.example.ziya
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -32,6 +33,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -67,7 +69,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 private val PlayCream = Color(0xFFFAFBF5)
@@ -86,6 +90,11 @@ private val PlayWrong = Color(0xFF8A6A38)
 private val PlayWrongSoft = Color(0xFFF8F1DF)
 private val PlayDisabled = Color(0xFFE9EEE8)
 private val PlayDisabledText = Color(0xFF96A397)
+
+private fun easeOutBack(progress: Float): Float {
+    val shifted = progress - 1f
+    return 1f + 2.70158f * shifted.pow(3) + 1.70158f * shifted.pow(2)
+}
 
 private val PlayCardShape = RoundedCornerShape(24.dp)
 private val PlayPanelShape = RoundedCornerShape(16.dp)
@@ -604,193 +613,199 @@ fun CharacterReward(
         else if (progress.value < 1f) progress.animateTo(1f, tween(900, easing = LinearEasing))
     }
     val phase = if (reduced) 1f else progress.value
-    PlayPage(tag = "reward-screen") {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(PlayCardShape)
-                .background(PlayPaper)
-                .border(1.dp, PlayGreenLine, PlayCardShape)
-                .padding(horizontal = 16.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(214.dp).testTag("reward-celebration"),
-                contentAlignment = Alignment.Center,
-            ) {
-                RewardBurst(phase = phase, reduced = reduced, modifier = Modifier.fillMaxSize())
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                Image(
-                    painter = painterResource(id = R.drawable.reading_bunny),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(64.dp).graphicsLayer {
-                        // A single 12dp hop, landing at 360ms alongside the card.
-                        val hop = (phase / 0.4f).coerceIn(0f, 1f)
-                        translationY = -12.dp.toPx() * sin(hop * Math.PI).toFloat()
-                        rotationZ = -4f * sin(hop * Math.PI).toFloat()
-                    },
-                )
-                Spacer(modifier = Modifier.width(14.dp))
-                Box(
+    CompositionLocalProvider(LocalKidReduced provides reduced) {
+        PlayPage(tag = "reward-screen") {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                KidAmbientLeaves(modifier = Modifier.matchParentSize())
+                Column(
                     modifier = Modifier
-                        .size(width = 170.dp, height = 180.dp)
-                        .graphicsLayer {
-                            val pop = (phase / 0.4f).coerceIn(0f, 1f)
-                            val scale = if (pop < 0.65f) {
-                                0.84f + 0.20f * (1f - (1f - pop / 0.65f) * (1f - pop / 0.65f))
-                            } else 1.04f - 0.04f * ((pop - 0.65f) / 0.35f)
-                            scaleX = scale
-                            scaleY = scale
-                            translationY = 14.dp.toPx() * (1f - pop) * (1f - pop)
-                        }
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(PlayGreenSoft)
-                        .border(3.dp, Color.White, RoundedCornerShape(22.dp))
-                        .semantics {
-                            contentDescription = "字卡 ${entry.char}，读音 ${entry.pinyin}"
-                        }
-                        .testTag("reward-card-${entry.char}"),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .clip(PlayCardShape)
+                        .background(PlayPaper)
+                        .border(1.dp, PlayGreenLine, PlayCardShape)
+                        .padding(horizontal = 16.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = entry.pinyin,
-                            color = PlayGreen,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = entry.char,
-                            color = PlayInk,
-                            fontFamily = HanziFont,
-                            fontSize = 88.sp,
-                            lineHeight = 96.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
                     Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(6.dp)
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(PlayGreen),
+                        modifier = Modifier.fillMaxWidth().height(214.dp).testTag("reward-celebration"),
                         contentAlignment = Alignment.Center,
                     ) {
+                        RewardBurst(phase = phase, reduced = reduced, modifier = Modifier.fillMaxSize())
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.reading_bunny),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(64.dp).graphicsLayer {
+                                // A single 12dp hop, landing at 360ms alongside the card.
+                                val hop = (phase / 0.4f).coerceIn(0f, 1f)
+                                translationY = -12.dp.toPx() * sin(hop * Math.PI).toFloat()
+                                rotationZ = -4f * sin(hop * Math.PI).toFloat()
+                            },
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(width = 170.dp, height = 180.dp)
+                                .graphicsLayer {
+                                    val pop = (phase / 0.4f).coerceIn(0f, 1f)
+                                    val scale = if (pop < 0.65f) {
+                                        0.84f + 0.20f * (1f - (1f - pop / 0.65f) * (1f - pop / 0.65f))
+                                    } else 1.04f - 0.04f * ((pop - 0.65f) / 0.35f)
+                                    scaleX = scale
+                                    scaleY = scale
+                                    translationY = 14.dp.toPx() * (1f - pop) * (1f - pop)
+                                }
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(PlayGreenSoft)
+                                .border(3.dp, Color.White, RoundedCornerShape(22.dp))
+                                .semantics {
+                                    contentDescription = "字卡 ${entry.char}，读音 ${entry.pinyin}"
+                                }
+                                .testTag("reward-card-${entry.char}"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = entry.pinyin,
+                                    color = PlayGreen,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = entry.char,
+                                    color = PlayInk,
+                                    fontFamily = HanziFont,
+                                    fontSize = 88.sp,
+                                    lineHeight = 96.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(6.dp)
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(PlayGreen),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "✓",
+                                    color = Color.White,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.clearAndSetSemantics { },
+                                )
+                            }
+                        }
+                        }
+                    }
+
+                    Text(
+                        text = "“${entry.char}”学会啦！",
+                        color = PlayGreenDark,
+                        fontSize = 24.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.kidEntrance(index = 1).testTag("reward-title"),
+                    )
+                    Text(
+                        text = if (newFriend) {
+                            "你的汉字图鉴，又多了一位好朋友。"
+                        } else {
+                            "再练一次，记得更牢啦。"
+                        },
+                        color = PlayMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    if (newFriend) {
+                        ZiyaIcon(ZiyaGlyph.Leaf, contentDescription = "认识了新朋友",
+                            modifier = Modifier.size(40.dp).testTag("reward-new-friend").graphicsLayer {
+                                // Resolve the new-friend leaf over the final 270ms; never create an award here.
+                                val settle = ((phase - 0.70f) / 0.30f).coerceIn(0f, 1f)
+                                scaleX = 0.8f + 0.2f * settle
+                                scaleY = scaleX
+                                translationY = -5.dp.toPx() * (1f - settle)
+                            }, tint = PlayGreen)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SummaryTile(
+                            icon = "★",
+                            value = if (newFriend) "+1" else "重温",
+                            caption = if (newFriend) "星星奖励" else "老朋友更熟啦",
+                            modifier = Modifier
+                                .weight(1f)
+                                .kidEntrance(index = 2)
+                                .testTag("reward-star"),
+                        )
+                        SummaryTile(
+                            icon = "▣",
+                            value = "字卡",
+                            caption = "收进汉字图鉴",
+                            modifier = Modifier.weight(1f).kidEntrance(index = 3),
+                        )
+                    }
+
+                    Text(
+                        text = entry.words.joinToString(" · "),
+                        color = Color(0xFF8A9974),
+                        fontFamily = HanziFont,
+                        fontSize = 20.sp,
+                        lineHeight = 28.sp,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    Button(
+                        onClick = onContinue,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .testTag("reward-continue"),
+                        shape = PlayPanelShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PlayGreen,
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        ZiyaIcon(ZiyaGlyph.ArrowForward, modifier = Modifier.size(32.dp))
+                        Spacer(Modifier.width(12.dp))
                         Text(
-                            text = "✓",
-                            color = Color.White,
+                            text = "继续",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.clearAndSetSemantics { },
+                        )
+                    }
+                    TextButton(
+                        onClick = onHome,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .testTag("reward-home"),
+                    ) {
+                        ZiyaIcon(ZiyaGlyph.ArrowBack, modifier = Modifier.size(32.dp), tint = PlayGreen)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = "回到地图",
+                            color = PlayGreen,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
-                }
-            }
-
-            Text(
-                text = "“${entry.char}”学会啦！",
-                color = PlayGreenDark,
-                fontSize = 24.sp,
-                lineHeight = 32.sp,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("reward-title"),
-            )
-            Text(
-                text = if (newFriend) {
-                    "你的汉字图鉴，又多了一位好朋友。"
-                } else {
-                    "再练一次，记得更牢啦。"
-                },
-                color = PlayMuted,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                textAlign = TextAlign.Center,
-            )
-
-            if (newFriend) {
-                ZiyaIcon(ZiyaGlyph.Leaf, contentDescription = "认识了新朋友",
-                    modifier = Modifier.size(40.dp).testTag("reward-new-friend").graphicsLayer {
-                        // Resolve the new-friend leaf over the final 270ms; never create an award here.
-                        val settle = ((phase - 0.70f) / 0.30f).coerceIn(0f, 1f)
-                        scaleX = 0.8f + 0.2f * settle
-                        scaleY = scaleX
-                        translationY = -5.dp.toPx() * (1f - settle)
-                    }, tint = PlayGreen)
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SummaryTile(
-                    icon = "★",
-                    value = if (newFriend) "+1" else "重温",
-                    caption = if (newFriend) "星星奖励" else "老朋友更熟啦",
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("reward-star"),
-                )
-                SummaryTile(
-                    icon = "▣",
-                    value = "字卡",
-                    caption = "收进汉字图鉴",
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Text(
-                text = entry.words.joinToString(" · "),
-                color = Color(0xFF8A9974),
-                fontFamily = HanziFont,
-                fontSize = 20.sp,
-                lineHeight = 28.sp,
-                textAlign = TextAlign.Center,
-            )
-
-            Button(
-                onClick = onContinue,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .testTag("reward-continue"),
-                shape = PlayPanelShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PlayGreen,
-                    contentColor = Color.White,
-                ),
-            ) {
-                ZiyaIcon(ZiyaGlyph.ArrowForward, modifier = Modifier.size(32.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = "继续",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-            }
-            TextButton(
-                onClick = onHome,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .testTag("reward-home"),
-            ) {
-                ZiyaIcon(ZiyaGlyph.ArrowBack, modifier = Modifier.size(32.dp), tint = PlayGreen)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = "回到地图",
-                    color = PlayGreen,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                )
             }
         }
     }
@@ -800,7 +815,7 @@ fun CharacterReward(
 private data class RewardParticle(val angle: Float, val radius: Float, val leaf: Boolean)
 
 @Composable
-private fun RewardBurst(phase: Float, reduced: Boolean, modifier: Modifier = Modifier) {
+internal fun RewardBurst(phase: Float, reduced: Boolean, modifier: Modifier = Modifier) {
     val particles = remember {
         listOf(
             RewardParticle(-155f, 0.92f, false), RewardParticle(-122f, 1f, true),
@@ -922,255 +937,270 @@ fun TreasureScreen(
     }
 
     PlayPage(tag = "treasure-screen") {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(PlayCardShape)
-                .background(PlayPaper)
-                .border(1.dp, PlayGreenLine, PlayCardShape)
-                .padding(horizontal = 16.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = if (practice) "✧ 今日重温 · 完成啦 ✧" else "✦ 挑战完成 ✦",
-                color = PlayGoldDark,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = title,
-                color = PlayGreenDark,
-                fontSize = 24.sp,
-                lineHeight = 32.sp,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("treasure-title"),
-            )
-            Text(
-                text = description,
-                color = PlayMuted,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                textAlign = TextAlign.Center,
-            )
-
-            if (practice) {
-                Image(
-                    painter = painterResource(id = R.drawable.reading_bunny),
-                    contentDescription = "小芽为你庆祝",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .size(122.dp)
-                        .testTag("practice-result-bunny"),
-                )
-                Text(
-                    text = "今天又和汉字朋友见面啦",
-                    color = PlayGreen,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .width(220.dp)
-                        .height(210.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.linearGradient(
-                                if (opened) listOf(Color(0xFFF1F6E4), Color(0xFFF1F6E4))
-                                else listOf(Color(0xFFFFF2C6), PlayPeach),
-                            ),
-                        )
-                        .border(
-                            2.dp,
-                            if (opened) Color(0xFFD2E0B7) else Color(0xFFE6C879),
-                            RoundedCornerShape(28.dp),
-                        )
-                        .then(
-                            if (opened) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen),
-                        )
-                        .semantics {
-                            contentDescription = when {
-                                !opened -> "打开宝箱"
-                                showFlower -> "已经获得一朵小花"
-                                else -> "宝箱已打开"
-                            }
-                        }
-                        .testTag(
-                            when {
-                                !opened -> "treasure-open"
-                                showFlower -> "treasure-flower"
-                                else -> "treasure-opened"
-                            },
-                        )
-                        .padding(10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        ZiyaIcon(
-                            icon = if (showFlower) ZiyaGlyph.Flower else ZiyaGlyph.Chest,
-                            modifier = Modifier.size(140.dp),
-                            tint = if (showFlower) PlayGreen else Color(0xFF92651D),
-                        )
-                        if (opened && !showFlower) {
-                            ZiyaIcon(ZiyaGlyph.Check, modifier = Modifier.size(24.dp), tint = PlayGreen)
-                        }
-                        Text(
-                            text = when {
-                                !opened -> "点我打开"
-                                showFlower -> "得到一朵小花"
-                                else -> "重温成功"
-                            },
-                            color = when {
-                                !opened -> Color(0xFFB3872E)
-                                showFlower -> PlayGoldDark
-                                else -> PlayGreen
-                            },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ResultChip(
-                    icon = "★",
-                    text = if (showResults) "+${answers.size} 颗星星" else "星星奖励",
-                    modifier = Modifier.weight(1f),
-                )
-                ResultChip(
-                    icon = if (showFlower) "✿" else "✓",
-                    text = when {
-                        practice -> "重温完成"
-                        !opened -> "一份小惊喜"
-                        newFlower -> "新小花 +1"
-                        else -> "重温成功"
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag(if (showFlower) "treasure-new-flower" else "treasure-flower-state"),
-                )
-            }
-
-            if (showResults) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().testTag("treasure-answers"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    answers.forEach { entry ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(PlaySmallShape)
-                                .background(PlayGreenSoft)
-                                .clickable(role = Role.Button) { onSpeak(entry.char) }
-                                .semantics(mergeDescendants = true) {
-                                    contentDescription = "朗读汉字 ${entry.char}，读音 ${entry.pinyin}，答对，已获得一颗星星"
-                                }
-                                .testTag("treasure-answer-${entry.char}")
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = entry.char,
-                                color = PlayInk,
-                                fontFamily = HanziFont,
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                text = entry.pinyin,
-                                modifier = Modifier.weight(1f),
-                                color = PlayGreen,
-                                fontSize = 14.sp,
-                            )
-                            ZiyaIcon(ZiyaGlyph.Check, modifier = Modifier.size(24.dp), tint = PlayGreen)
-                            Text("+1 ★", color = PlayGreen, fontSize = 14.sp)
-                            ZiyaIcon(ZiyaGlyph.Speaker, modifier = Modifier.size(28.dp), tint = PlayGreen)
-                        }
-                    }
-                }
-            }
-
-            if (showResults && missedCount > 0) {
-                TextButton(
-                    onClick = onRetry,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp)
-                        .background(PlayGreenSoft, PlaySmallShape)
-                        .testTag("treasure-retry"),
-                    shape = PlaySmallShape,
-                ) {
-                    ZiyaIcon(ZiyaGlyph.Replay, modifier = Modifier.size(32.dp), tint = PlayGreen)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = "再练一次（$missedCount）",
-                        color = PlayGreen,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
-            Button(
-                onClick = onHome,
-                enabled = practice || opened,
+        Box(modifier = Modifier.fillMaxWidth()) {
+            KidAmbientLeaves(modifier = Modifier.matchParentSize())
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .testTag("treasure-continue"),
-                shape = PlayPanelShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PlayGreen,
-                    contentColor = Color.White,
-                    disabledContainerColor = PlayDisabled,
-                    disabledContentColor = PlayDisabledText,
-                ),
+                    .clip(PlayCardShape)
+                    .background(PlayPaper)
+                    .border(1.dp, PlayGreenLine, PlayCardShape)
+                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ZiyaIcon(if (practice) ZiyaGlyph.ArrowBack else ZiyaGlyph.ArrowForward,
-                    modifier = Modifier.size(32.dp))
-                Spacer(Modifier.width(12.dp))
                 Text(
-                    text = if (practice) "回到练习小屋" else "继续探险",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-            }
-            if (!opened && !practice) {
-                Text(
-                    text = "先打开宝箱，再继续吧",
-                    color = PlayMuted,
-                    fontSize = 11.sp,
+                    text = if (practice) "✧ 今日重温 · 完成啦 ✧" else "✦ 挑战完成 ✦",
+                    color = PlayGoldDark,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
-                // 未开宝箱时也给一个温和的退出入口，外壳可据此弹出休息确认。
-                TextButton(
+                Text(
+                    text = title,
+                    color = PlayGreenDark,
+                    fontSize = 24.sp,
+                    lineHeight = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("treasure-title"),
+                )
+                Text(
+                    text = description,
+                    color = PlayMuted,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    textAlign = TextAlign.Center,
+                )
+
+                if (practice) {
+                    Image(
+                        painter = painterResource(id = R.drawable.reading_bunny),
+                        contentDescription = "小芽为你庆祝",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(122.dp)
+                            .testTag("practice-result-bunny"),
+                    )
+                    Text(
+                        text = "今天又和汉字朋友见面啦",
+                        color = PlayGreen,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .width(220.dp)
+                            .height(210.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    if (opened) listOf(Color(0xFFF1F6E4), Color(0xFFF1F6E4))
+                                    else listOf(Color(0xFFFFF2C6), PlayPeach),
+                                ),
+                            )
+                            .border(
+                                2.dp,
+                                if (opened) Color(0xFFD2E0B7) else Color(0xFFE6C879),
+                                RoundedCornerShape(28.dp),
+                            )
+                            .then(
+                                if (opened) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen),
+                            )
+                            .semantics {
+                                contentDescription = when {
+                                    !opened -> "打开宝箱"
+                                    showFlower -> "已经获得一朵小花"
+                                    else -> "宝箱已打开"
+                                }
+                            }
+                            .testTag(
+                                when {
+                                    !opened -> "treasure-open"
+                                    showFlower -> "treasure-flower"
+                                    else -> "treasure-opened"
+                                },
+                            )
+                            .padding(10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        KidSparkBurst(
+                            progress = rememberBurstProgress(active = opened, durationMillis = 900),
+                            modifier = Modifier.matchParentSize(),
+                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            ZiyaIcon(
+                                icon = if (showFlower) ZiyaGlyph.Flower else ZiyaGlyph.Chest,
+                                modifier = Modifier
+                                    .size(140.dp)
+                                    .kidPop(trigger = if (opened) 1 else 0),
+                                tint = if (showFlower) PlayGreen else Color(0xFF92651D),
+                            )
+                            if (opened && !showFlower) {
+                                ZiyaIcon(
+                                    ZiyaGlyph.Check,
+                                    modifier = Modifier.size(24.dp).kidPop(trigger = 1),
+                                    tint = PlayGreen,
+                                )
+                            }
+                            Text(
+                                text = when {
+                                    !opened -> "点我打开"
+                                    showFlower -> "得到一朵小花"
+                                    else -> "重温成功"
+                                },
+                                color = when {
+                                    !opened -> Color(0xFFB3872E)
+                                    showFlower -> PlayGoldDark
+                                    else -> PlayGreen
+                                },
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ResultChip(
+                        icon = "★",
+                        text = if (showResults) "+${answers.size} 颗星星" else "星星奖励",
+                        modifier = Modifier.weight(1f).kidEntrance(index = 0),
+                    )
+                    ResultChip(
+                        icon = if (showFlower) "✿" else "✓",
+                        text = when {
+                            practice -> "重温完成"
+                            !opened -> "一份小惊喜"
+                            newFlower -> "新小花 +1"
+                            else -> "重温成功"
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .kidEntrance(index = 1)
+                            .testTag(if (showFlower) "treasure-new-flower" else "treasure-flower-state"),
+                    )
+                }
+
+                if (showResults) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().testTag("treasure-answers"),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        answers.forEachIndexed { index, entry ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(PlaySmallShape)
+                                    .background(PlayGreenSoft)
+                                    .kidEntrance(index = index + 2, staggerMillis = 60)
+                                    .clickable(role = Role.Button) { onSpeak(entry.char) }
+                                    .semantics(mergeDescendants = true) {
+                                        contentDescription = "朗读汉字 ${entry.char}，读音 ${entry.pinyin}，答对，已获得一颗星星"
+                                    }
+                                    .testTag("treasure-answer-${entry.char}")
+                                    .heightIn(min = 48.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = entry.char,
+                                    color = PlayInk,
+                                    fontFamily = HanziFont,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = entry.pinyin,
+                                    modifier = Modifier.weight(1f),
+                                    color = PlayGreen,
+                                    fontSize = 14.sp,
+                                )
+                                ZiyaIcon(ZiyaGlyph.Check, modifier = Modifier.size(24.dp), tint = PlayGreen)
+                                Text("+1 ★", color = PlayGreen, fontSize = 14.sp)
+                                ZiyaIcon(ZiyaGlyph.Speaker, modifier = Modifier.size(28.dp), tint = PlayGreen)
+                            }
+                        }
+                    }
+                }
+
+                if (showResults && missedCount > 0) {
+                    TextButton(
+                        onClick = onRetry,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .background(PlayGreenSoft, PlaySmallShape)
+                            .testTag("treasure-retry"),
+                        shape = PlaySmallShape,
+                    ) {
+                        ZiyaIcon(ZiyaGlyph.Replay, modifier = Modifier.size(32.dp), tint = PlayGreen)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = "再练一次（$missedCount）",
+                            color = PlayGreen,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+
+                Button(
                     onClick = onHome,
+                    enabled = practice || opened,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 54.dp)
-                        .testTag("treasure-rest"),
+                        .testTag("treasure-continue"),
+                    shape = PlayPanelShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PlayGreen,
+                        contentColor = Color.White,
+                        disabledContainerColor = PlayDisabled,
+                        disabledContentColor = PlayDisabledText,
+                    ),
                 ) {
-                    ZiyaIcon(ZiyaGlyph.ArrowBack, modifier = Modifier.size(32.dp), tint = PlayGreen)
+                    ZiyaIcon(if (practice) ZiyaGlyph.ArrowBack else ZiyaGlyph.ArrowForward,
+                        modifier = Modifier.size(32.dp))
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "先休息一下",
-                        color = PlayGreen,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = if (practice) "回字卡" else "继续探险",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
                     )
+                }
+                if (!opened && !practice) {
+                    Text(
+                        text = "先打开宝箱，再继续吧",
+                        color = PlayMuted,
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                    // 未开宝箱时也给一个温和的退出入口，外壳可据此弹出休息确认。
+                    TextButton(
+                        onClick = onHome,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .testTag("treasure-rest"),
+                    ) {
+                        ZiyaIcon(ZiyaGlyph.ArrowBack, modifier = Modifier.size(32.dp), tint = PlayGreen)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = "先休息一下",
+                            color = PlayGreen,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
         }
@@ -1216,9 +1246,29 @@ private fun ChestArt(
     bloom: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier = modifier) {
+    val reduced = LocalKidReduced.current
+    val opening = remember { Animatable(if (open) 1f else 0f) }
+    val bloomProgress = remember { Animatable(if (open && bloom) 1f else 0f) }
+    LaunchedEffect(open, reduced) {
+        val target = if (open) 1f else 0f
+        if (reduced) opening.snapTo(target)
+        else opening.animateTo(target, tween(620, easing = FastOutSlowInEasing))
+    }
+    LaunchedEffect(open, bloom, reduced) {
+        when {
+            !open || !bloom -> bloomProgress.snapTo(0f)
+            reduced -> bloomProgress.snapTo(1f)
+            else -> {
+                delay(380)
+                bloomProgress.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
+            }
+        }
+    }
+    Canvas(modifier = modifier.kidBreathe(enabled = !open, peak = 1.06f, periodMillis = 1100)) {
         val w = size.width
         val h = size.height
+        val progress = opening.value.coerceIn(0f, 1f)
+        val lidTop = h * (0.29f - 0.11f * progress)
 
         drawOval(
             color = Color(0x22000000),
@@ -1239,27 +1289,51 @@ private fun ChestArt(
             cornerRadius = CornerRadius(w * 0.02f),
         )
 
-        if (open) {
+        if (progress > 0.15f) {
+            // 开盖光束：先亮后散，颜色用 PlayGold。
+            val beam = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+            val beamAlpha = (if (beam < 0.4f) beam / 0.4f else 1f - (beam - 0.4f) / 0.6f) * 0.6f
+            val radius = w * (0.24f + 0.36f * beam)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(PlayGold.copy(alpha = beamAlpha), Color.Transparent),
+                    center = Offset(w * 0.50f, h * 0.40f),
+                    radius = radius,
+                ),
+                radius = radius,
+                center = Offset(w * 0.50f, h * 0.40f),
+            )
+        }
+
+        if (progress > 0f) {
             drawOval(
-                color = PlayGreenDark,
+                color = PlayGreenDark.copy(alpha = progress),
                 topLeft = Offset(w * 0.25f, h * 0.36f),
                 size = Size(w * 0.50f, h * 0.12f),
             )
-            rotate(degrees = -13f, pivot = Offset(w * 0.18f, h * 0.42f)) {
-                drawRoundRect(
-                    color = PlayGoldDark,
-                    topLeft = Offset(w * 0.13f, h * 0.18f),
-                    size = Size(w * 0.74f, h * 0.20f),
-                    cornerRadius = CornerRadius(w * 0.07f),
-                )
-                drawRoundRect(
-                    color = Color(0xFFFFEBC0),
-                    topLeft = Offset(w * 0.45f, h * 0.18f),
-                    size = Size(w * 0.10f, h * 0.20f),
-                    cornerRadius = CornerRadius(w * 0.02f),
-                )
-            }
-            if (bloom) {
+        }
+
+        rotate(
+            degrees = -13f - 35f * easeOutBack(progress),
+            pivot = Offset(w * 0.18f, h * 0.42f),
+        ) {
+            drawRoundRect(
+                color = PlayGoldDark,
+                topLeft = Offset(w * 0.13f, lidTop),
+                size = Size(w * 0.74f, h * 0.20f),
+                cornerRadius = CornerRadius(w * 0.07f),
+            )
+            drawRoundRect(
+                color = Color(0xFFFFEBC0),
+                topLeft = Offset(w * 0.45f, lidTop),
+                size = Size(w * 0.10f, h * 0.20f),
+                cornerRadius = CornerRadius(w * 0.02f),
+            )
+        }
+
+        val bloomValue = bloomProgress.value
+        if (bloom && bloomValue > 0f) {
+            scale(easeOutBack(bloomValue.coerceIn(0f, 1f)), easeOutBack(bloomValue.coerceIn(0f, 1f)), Offset(w * 0.50f, h * 0.38f)) {
                 val center = Offset(w * 0.50f, h * 0.17f)
                 drawLine(
                     color = PlayGreen,
@@ -1290,48 +1364,38 @@ private fun ChestArt(
                     )
                 }
                 drawCircle(color = PlayGold, radius = w * 0.052f, center = center)
-            } else {
-                // 重温站点：不开新花，用绿色对勾表达“都记住啦”。
-                drawCircle(
-                    color = PlayGreen,
-                    radius = w * 0.078f,
-                    center = Offset(w * 0.73f, h * 0.23f),
-                )
-                drawLine(
-                    color = Color.White,
-                    start = Offset(w * 0.695f, h * 0.23f),
-                    end = Offset(w * 0.72f, h * 0.255f),
-                    strokeWidth = w * 0.018f,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = Color.White,
-                    start = Offset(w * 0.72f, h * 0.255f),
-                    end = Offset(w * 0.762f, h * 0.205f),
-                    strokeWidth = w * 0.018f,
-                    cap = StrokeCap.Round,
-                )
             }
-        } else {
-            drawRoundRect(
-                color = PlayGoldDark,
-                topLeft = Offset(w * 0.13f, h * 0.29f),
-                size = Size(w * 0.74f, h * 0.20f),
-                cornerRadius = CornerRadius(w * 0.07f),
-            )
-            drawRoundRect(
-                color = Color(0xFFFFEBC0),
-                topLeft = Offset(w * 0.45f, h * 0.29f),
-                size = Size(w * 0.10f, h * 0.20f),
-                cornerRadius = CornerRadius(w * 0.02f),
-            )
+        } else if (open && !bloom) {
+            // 重温站点：不开新花，用绿色对勾表达“都记住啦”。
             drawCircle(
-                color = Color(0xFFFFF8E1),
+                color = PlayGreen,
+                radius = w * 0.078f,
+                center = Offset(w * 0.73f, h * 0.23f),
+            )
+            drawLine(
+                color = Color.White,
+                start = Offset(w * 0.695f, h * 0.23f),
+                end = Offset(w * 0.72f, h * 0.255f),
+                strokeWidth = w * 0.018f,
+                cap = StrokeCap.Round,
+            )
+            drawLine(
+                color = Color.White,
+                start = Offset(w * 0.72f, h * 0.255f),
+                end = Offset(w * 0.762f, h * 0.205f),
+                strokeWidth = w * 0.018f,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        if (progress < 1f) {
+            drawCircle(
+                color = Color(0xFFFFF8E1).copy(alpha = 1f - progress),
                 radius = w * 0.048f,
                 center = Offset(w * 0.50f, h * 0.56f),
             )
             drawCircle(
-                color = PlayGoldDark,
+                color = PlayGoldDark.copy(alpha = 1f - progress),
                 radius = w * 0.019f,
                 center = Offset(w * 0.50f, h * 0.56f),
             )

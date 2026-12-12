@@ -5,6 +5,19 @@
 - 仓库：[edgeo/ziya-island](https://github.com/edgeo/ziya-island)
 - 维护者：edgeo <right_and_left@qq.com>
 
+当前版本为 **v1.3**（`versionName = "1.3"`，`versionCode = 4`）。下方“最新版”链接始终指向最近已发布的版本。
+
+## 安装与应用更新
+
+- [GitHub Releases 最新版与发布说明](https://github.com/edgeo/ziya-island/releases/latest)
+- [直接下载最新版 APK：ziya-island.apk](https://github.com/edgeo/ziya-island/releases/latest/download/ziya-island.apk)
+
+每次发布固定提供 `ziya-island.apk` 和 `SHA256SUMS.txt`，后者记录 APK 的 SHA-256 校验值，可从同一 Release 的附件中下载。
+
+家长设置中的“下载应用更新”入口也指向上述 APK 下载地址。下载完成后，点击 APK 并按 Android 提示确认覆盖安装。发行包保持相同包名并沿用旧签名，覆盖安装会保留本地学习进度。当前正式 release 构建仍使用历史证书（原 debug certificate）签名，以兼容已有安装。
+
+GitHub 在部分网络环境下可能需要代理才能访问或下载。
+
 ## 现有功能
 
 - 内置 60 个汉字的学习课程，包含带调拼音、组词、释义和三帧插画故事。
@@ -62,7 +75,11 @@ bash ./gradlew :app:connectedDebugAndroidTest
 
 构建产物：`app/build/outputs/apk/debug/app-debug.apk`。单元测试报告位于 `app/build/reports/tests/testDebugUnitTest/`，设备测试报告位于 `app/build/reports/androidTests/connected/debug/`。
 
+自动构建由 [.github/workflows/android.yml](.github/workflows/android.yml) 执行：`main` 分支推送和 PR 生成测试用 artifact，推送 `v*` 标签自动发布 GitHub Release。版本号、标签和签名配置见[贡献指南的 APK 发布说明](CONTRIBUTING.md#apk-发布)。
+
 ## 可选内容更新
+
+内容更新通过 manifest 检查并下载汉字、故事和插图内容包，保留已有学习进度。应用功能、界面、缺陷修复和应用版本升级通过上方的 APK 下载与覆盖安装交付；内容包更新不会替换 APK 或改变应用版本号。
 
 默认构建即可使用内置课程。仅在配置在线内容更新或使用内容维护工具时，按 [.env.example](.env.example) 在本机创建根目录 `.env`：
 

@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,6 +26,8 @@ import java.util.zip.ZipInputStream
 @RunWith(AndroidJUnit4::class)
 class IslandFlowTest {
     @get:Rule val compose = createEmptyComposeRule()
+    // Ambient loops never reach Compose idleness; the flow below relies on waitForIdle().
+    @Before fun disableAmbientMotion() { KidMotion.ambientEnabled = false }
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
     private fun store() = GameStore(context)
@@ -76,14 +79,11 @@ class IslandFlowTest {
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.waitForIdle()
-            compose.onNodeWithTag("destination-explore", useUnmergedTree = true).performClick()
-            mapDescription("学习日").assertIsEnabled()
-            mapDescription("尚未解锁月").assertIsNotEnabled()
-            mapDescription("尚未解锁山").assertIsNotEnabled()
-            assertChestLocked()
-            mapText("开始探险").performClick()
+            tag("kid-home").assertExists()
+            tag("kid-home-review").assertIsNotEnabled()
 
             listOf("日", "月", "山").forEachIndexed { index, char ->
+                tag("kid-home-start").assertIsEnabled().performClick()
                 finishLesson(char, strokes.getValue(char), rejectBadInput = index == 0)
                 val saved = store()
                 val learned = listOf("日", "月", "山").take(index + 1).toSet()
@@ -94,38 +94,31 @@ class IslandFlowTest {
                 assertEquals(learned, saved.progress.dailyChars)
                 assertEquals(1, saved.progress.streak)
                 tag("reward-home").performScrollTo().performClick()
-                tag("destination-explore").performClick()
-                learned.forEach(::assertMapLeaf)
-                learned.forEach { mapDescription("重温$it").assertIsEnabled() }
-                if (index < 2) {
-                    assertChestLocked()
-                    mapDescription("学习${listOf("月", "山")[index]}").assertIsEnabled()
-                    if (index == 0) mapDescription("尚未解锁山").assertIsNotEnabled()
-                    mapText("继续探险").performClick()
-                } else {
-                    assertTrue(saved.journey().readyForReview)
-                    assertNull(saved.journey().next)
-                    tag("treasure-open").assertDoesNotExist()
-                    mapText("找字挑战").assertIsEnabled()
-                    mapText("开启小挑战").performClick()
-                }
+                tag("kid-home").assertExists()
+                tag("kid-home-review").assertIsEnabled()
+                // The review page lists exactly the characters learned so far.
+                tag("kid-home-review").performClick()
+                tag("kid-review").assertExists()
+                learned.forEach { tag("review-card-$it").assertExists() }
+                tag("kid-review-home").performClick()
+                tag("kid-home").assertExists()
             }
+            assertTrue(store().journey().readyForReview)
+            assertNull(store().journey().next)
+            tag("treasure-open").assertDoesNotExist()
 
-            // Actual randomized questions: obtain the answer only via the visible help UI.
+            // The station round is started from the same big button a child uses.
+            tag("kid-home-start").assertIsEnabled().performClick()
             val seen = mutableSetOf<String>()
+            val station = listOf("日", "月", "山")
             repeat(3) { index ->
-                tag("review-progress").assertTextEquals("${index + 1} / 3")
                 tag("review-next").assertIsNotEnabled()
-                val answer = answerFromVisibleHint()
+                val answer = answerAnyOf(station)
                 assertTrue("Station must ask each learned character once", seen.add(answer))
-                answerChoice(answer)
                 assertEquals(0, store().progress.reviewedThrough)
-                if (index < 2) {
-                    tag("treasure-open").assertDoesNotExist()
-                    // The next-question button lives in the fixed review footer, outside any scroll
-                    // container, so it must be clicked directly instead of performScrollTo().
-                    tag("review-next").assertIsDisplayed().assertIsEnabled().performClick()
-                } else tag("review-next").assertIsDisplayed().assertIsEnabled().performClick()
+                tag("treasure-open").assertDoesNotExist()
+                // The next-question button lives in the fixed footer, outside any scroll container.
+                tag("review-next").assertIsDisplayed().assertIsEnabled().performClick()
             }
             assertEquals(setOf("日", "月", "山"), seen)
             assertEquals(6, store().progress.stars)
@@ -145,18 +138,11 @@ class IslandFlowTest {
             // Recreate the real MainActivity, not setContent or an in-memory store replacement.
             scenario.recreate()
             compose.waitForIdle()
-            compose.onNodeWithTag("destination-explore", useUnmergedTree = true).performClick()
-            // Lifecycle resume can briefly merge/disable the screen's semantics.
-            // Wait for the actual interactive map, not an arbitrary sleep.
-            compose.waitUntil(5_000) {
-                compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1
-            }
-            mapText("第 2 站 · 水火与森林").assertExists()
-            mapDescription("学习水").assertIsEnabled()
-            mapDescription("尚未解锁火").assertIsNotEnabled()
+            tag("kid-home").assertExists()
+            tag("kid-home-char").assertExists()
             assertEquals(persisted, store().progress)
             assertEquals(2, store().journey().chapter)
-            mapText("继续探险").performClick()
+            tag("kid-home-start").assertIsEnabled().performClick()
             tag("lesson-step-1").assertExists()
             assertEquals("水", store().progress.lastChar)
         }
@@ -167,31 +153,29 @@ class IslandFlowTest {
         tag("story-dot-1").assertExists()
         tag("story-dot-2").assertExists()
         tag("story-dot-3").assertExists()
-        compose.onAllNodesWithText("第1幅").assertCountEquals(0)
-        text("减少动态效果").assertIsDisplayed()
+        // Child mode hides captions and the motion switch: nothing on this page has to be read.
+        compose.onAllNodesWithText("减少动态效果").assertCountEquals(0)
+        tag("kid-learn-char").assertExists()
+        tag("kid-learn-speak").performScrollTo().assertIsDisplayed()
         tag("lesson-next").assertIsEnabled().performClick()
         tag("lesson-step-2").assertExists()
-        val pinyin = mapOf("日" to "rì", "月" to "yuè", "山" to "shān").getValue(char)
-        // No pinyin in any unmerged text before asking for help (including option children).
-        compose.onAllNodes(hasText(pinyin, substring = true), useUnmergedTree = true).assertCountEquals(0)
-        tag("choice-confirm").performScrollTo().assertIsNotEnabled()
         if (rejectBadInput) {
+            // A wrong tap only marks the tile and explains it; nothing is deducted and the
+            // child may retry, so the lesson cannot advance yet.
             val wrong = compose.onAllNodes(
                 hasContentDescription("选择汉字", substring = true) and
                     (hasContentDescription("选择汉字 $char").not())
             ).fetchSemanticsNodes().firstOrNull()
                 ?: error("First listening question needs a distractor to verify retry")
-            val description = wrong.config[SemanticsProperties.ContentDescription].single()
-            compose.onNodeWithContentDescription(description).performScrollTo().performClick()
-            tag("choice-confirm").performScrollTo().performClick()
-            tag("choice-feedback").assertTextContains("没关系，再听听看")
-            tag("choice-confirm").assertIsNotEnabled()
-            compose.onNodeWithContentDescription(description).assertIsNotEnabled()
+            val wrongChar = wrong.config[SemanticsProperties.ContentDescription].single()
+                .removePrefix("选择汉字 ").trim()
+            tag("choice-option-$wrongChar").performScrollTo().performClick()
+            tag("kid-question-hint").assertExists()
+            // The tried tile stays marked and cannot be tapped again.
+            tag("choice-option-$wrongChar").assertIsNotEnabled()
             tag("lesson-next").assertIsNotEnabled()
             assertTrue(store().progress.known.isEmpty())
         }
-        tag("choice-hint").performScrollTo().performClick()
-        text("读音 $pinyin").assertExists()
         answerChoice(char)
         tag("lesson-next").assertIsEnabled().performClick()
         tag("lesson-step-3").assertExists()
@@ -229,32 +213,18 @@ class IslandFlowTest {
 
     private fun answerChoice(char: String) {
         tag("choice-option-$char").performScrollTo().performClick()
-        tag("choice-confirm").performScrollTo().assertIsEnabled().performClick()
-        text("找对啦！").assertExists()
-        tag("choice-confirm").assertIsNotEnabled()
+        tag("kid-question-solved").assertExists()
+        tag("lesson-next").assertIsEnabled()
     }
 
-    private fun answerFromVisibleHint(): String {
-        tag("choice-hint").performScrollTo().performClick()
-        val readings = mapOf("rì" to "日", "yuè" to "月", "shān" to "山")
-        val visible = readings.filterKeys { reading ->
-            compose.onAllNodesWithText("读音 $reading").fetchSemanticsNodes().isNotEmpty()
-        }.values
-        assertEquals("Help must identify one station answer", 1, visible.size)
-        return visible.single()
-    }
-
-    private fun assertMapLeaf(char: String) {
-        // The leaf decoration is merged into the clickable map card.
-        mapScroll(hasContentDescription("重温$char"))
-        compose.onNodeWithTag("map-leaf-$char", useUnmergedTree = true).assertExists()
-    }
-
-    private fun assertChestLocked() {
-        mapText("宝箱尚未解锁").assertIsNotEnabled()
-        tag("treasure-open").assertDoesNotExist()
-        assertFalse(store().journey().readyForReview)
-        assertEquals(0, store().progress.reviewedThrough)
+    /** Answers whichever of the given characters is offered, and returns it. */
+    private fun answerAnyOf(candidates: List<String>): String {
+        val offered = candidates.firstOrNull { char ->
+            compose.onAllNodesWithTag("choice-option-$char").fetchSemanticsNodes().isNotEmpty()
+        } ?: error("None of $candidates is offered as an option")
+        tag("choice-option-$offered").performScrollTo().performClick()
+        tag("kid-question-solved").assertExists()
+        return offered
     }
 
     private fun waitStroke(phase: String, completed: Int) {
@@ -317,24 +287,4 @@ class IslandFlowTest {
 
     private fun tag(value: String) = compose.onNodeWithTag(value)
     private fun text(value: String) = compose.onNodeWithText(value)
-
-    /**
-     * The adventure map is a LazyColumn: once the test scrolls down to the station card, the top
-     * header item (including its start/continue button) is disposed and can no longer be found by
-     * performScrollTo(). Scroll the lazy container to the item holding the target, which also
-     * brings that exact node fully into the viewport, before interacting with it.
-     */
-    private fun mapScroll(matcher: SemanticsMatcher) {
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(matcher)
-    }
-
-    private fun mapText(value: String): SemanticsNodeInteraction {
-        mapScroll(hasText(value))
-        return text(value)
-    }
-
-    private fun mapDescription(value: String): SemanticsNodeInteraction {
-        mapScroll(hasContentDescription(value))
-        return compose.onNodeWithContentDescription(value)
-    }
 }

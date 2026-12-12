@@ -54,7 +54,7 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
             closed -> finish(next, false)
             !enabled -> finish(next, false, "声音已关闭，点右上角的喇叭可以开启。")
             text.isBlank() -> finish(next, false)
-            else -> deviceFallback(next)
+            else -> playBundled(next)
         }
     }
 
@@ -97,7 +97,7 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
             .joinToString("") { "%02x".format(it.toInt() and 255) }
         val descriptor = runCatching { appContext.assets.openFd("voice/$digest.mp3") }.getOrNull()
         if (descriptor == null) {
-            unavailable(r)
+            deviceFallback(r)
             return
         }
         try {
@@ -109,22 +109,24 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
                 if (current(r) && media === player) {
                     runCatching {
                         player.start()
-                        arm(r, (player.duration.toLong() + 2_000).coerceIn(3_000, 45_000)) { unavailable(r) }
-                    }.onFailure { unavailable(r) }
+                        arm(r, (player.duration.toLong() + 2_000).coerceIn(3_000, 45_000)) {
+                            deviceFallback(r)
+                        }
+                    }.onFailure { deviceFallback(r) }
                 }
             }
             player.setOnCompletionListener {
                 if (current(r) && media === player) finish(r, true)
             }
             player.setOnErrorListener { _, _, _ ->
-                if (current(r) && media === player) unavailable(r)
+                if (current(r) && media === player) deviceFallback(r)
                 true
             }
-            arm(r, 3_000) { unavailable(r) }
+            arm(r, 3_000) { deviceFallback(r) }
             player.prepareAsync()
         } catch (_: Exception) {
             runCatching { descriptor.close() }
-            unavailable(r)
+            deviceFallback(r)
         }
     }
 
@@ -136,7 +138,7 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
         when (ttsState) {
             0 -> initializeTts()
             2 -> speakDevice(r)
-            3 -> if (SystemClock.uptimeMillis() >= ttsRetryAt) initializeTts() else playBundled(r)
+            3 -> if (SystemClock.uptimeMillis() >= ttsRetryAt) initializeTts() else unavailable(r)
         }
         // The engine's init watchdog also covers requests joining an in-flight initialization.
     }
@@ -166,6 +168,7 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
                             check(engine.setVoice(voice) == TextToSpeech.SUCCESS)
                             engine.setAudioAttributes(speechAttributes)
                             engine.setSpeechRate(0.9f)
+                            engine.setPitch(1f)
                             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                                 override fun onStart(utteranceId: String?) { main.post {
                                     matchingUtterance(utteranceId)?.let { r ->
@@ -177,11 +180,11 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
                                 } }
                                 @Deprecated("Legacy engine callback")
                                 override fun onError(utteranceId: String?) { main.post {
-                                    matchingUtterance(utteranceId)?.let { fallbackBundled(it) }
+                                    matchingUtterance(utteranceId)?.let { failDevice(it) }
                                 } }
                                 override fun onError(utteranceId: String?, errorCode: Int) = onError(utteranceId)
                                 override fun onStop(utteranceId: String?, interrupted: Boolean) { main.post {
-                                    matchingUtterance(utteranceId)?.let { fallbackBundled(it) }
+                                    matchingUtterance(utteranceId)?.let { failDevice(it) }
                                 } }
                             })
                         }.isSuccess
@@ -209,14 +212,14 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
         initWatchdog = null
         runCatching { tts?.shutdown() }
         tts = null
-        waiting?.let { playBundled(it) }
+        waiting?.let { unavailable(it) }
     }
 
     private fun timeoutTts(r: Request) {
-        fallbackBundled(r)
+        failDevice(r)
     }
 
-    private fun fallbackBundled(r: Request) {
+    private fun failDevice(r: Request) {
         if (!current(r)) return
         ttsState = 3
         ttsGeneration++
@@ -228,7 +231,7 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
         runCatching { tts?.stop() }
         runCatching { tts?.shutdown() }
         tts = null
-        playBundled(r)
+        unavailable(r)
     }
 
     private fun speakDevice(r: Request) {
@@ -238,7 +241,7 @@ class AndroidVoice(context: Context, private val notify: (String) -> Unit) {
         utterance = id
         arm(r, 4_000) { timeoutTts(r) } // engine must actually start, not merely accept a queue item
         val result = runCatching { tts?.speak(r.text, TextToSpeech.QUEUE_FLUSH, null, id) }.getOrNull()
-        if (result != TextToSpeech.SUCCESS) fallbackBundled(r)
+        if (result != TextToSpeech.SUCCESS) failDevice(r)
     }
 
     /** Warms the shared async sample cache without playing or canceling any audio. */

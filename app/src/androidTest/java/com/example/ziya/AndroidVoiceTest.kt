@@ -11,7 +11,7 @@ import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Real device speech and bundled fallback checks, not subjective audibility checks. */
+/** Bundled Mandarin playback and request lifecycle checks, not subjective audibility checks. */
 @RunWith(AndroidJUnit4::class)
 class AndroidVoiceTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
@@ -36,8 +36,8 @@ class AndroidVoiceTest {
     }
 
     @Test
-    fun deviceMandarinSpeechCompletesSuccessfullyOnMain() {
-        clipDuration() // Keep a verified local fallback available if this device has no offline Mandarin voice.
+    fun bundledMandarinSpeechCompletesSuccessfullyOnMain() {
+        clipDuration() // Verify that “日” has a playable bundled recording.
         val done = CountDownLatch(1)
         val results = mutableListOf<Boolean>()
         var callbackOnMain = false
@@ -45,25 +45,32 @@ class AndroidVoiceTest {
         main { voice = AndroidVoice(context) { fail("Unexpected transport notification: $it") } }
         try {
             main {
+                assertNull("Initialization must not create device TTS", field(voice, "tts"))
+                assertEquals(0, field(voice, "ttsState"))
                 voice.speak(text, true) {
                     callbackOnMain = Looper.myLooper() == Looper.getMainLooper()
                     results.add(it)
                     done.countDown()
                 }
-                assertNotNull("Speech request should remain active during TTS initialization", field(voice, "request"))
+                assertNotNull("Bundled speech request should remain active", field(voice, "request"))
+                assertNotNull("Existing recording must use bundled playback", field(voice, "media"))
+                assertNull("Bundled playback must not create device TTS", field(voice, "tts"))
+                assertEquals(0, field(voice, "ttsState"))
             }
-            assertTrue("Device speech or bundled fallback timed out", done.await(60, TimeUnit.SECONDS))
+            assertTrue("Bundled speech timed out", done.await(60, TimeUnit.SECONDS))
             main {
                 assertTrue(callbackOnMain)
                 assertEquals(listOf(true), results)
-                assertEquals("Use the phone's available offline Mandarin TTS", 2, field(voice, "ttsState"))
+                assertNull(field(voice, "tts"))
+                assertEquals(0, field(voice, "ttsState"))
                 assertNull(field(voice, "media"))
+                assertNull(field(voice, "request"))
             }
         } finally { main { voice.close() } }
     }
 
     @Test
-    fun immediateStop_suppressesCompletionDuringTtsOrBundledSpeech() {
+    fun immediateStop_suppressesCompletionDuringBundledSpeech() {
         clipDuration()
         val stale = CountDownLatch(1)
         lateinit var voice: AndroidVoice

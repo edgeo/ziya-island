@@ -89,6 +89,7 @@ val contentManifestUrl = resolveContentManifestUrl(
     r2PublicUrl = contentEnv["R2_PUBLIC_URL"].orEmpty(),
     storagePrefix = contentEnv["STORAGE_PREFIX"].orEmpty(),
 )
+val releaseStoreFile = providers.environmentVariable("ZIYA_SIGNING_STORE_FILE").orNull
 
 android {
     namespace = "com.example.ziya"
@@ -100,8 +101,8 @@ android {
         applicationId = "com.example.ziya"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -109,8 +110,19 @@ android {
         buildConfigField("String", "CONTENT_MANIFEST_URL", "\"$contentManifestUrl\"")
     }
 
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = providers.environmentVariable("ZIYA_SIGNING_STORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ZIYA_SIGNING_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ZIYA_SIGNING_KEY_PASSWORD").get()
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseStoreFile != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

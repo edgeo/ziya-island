@@ -26,6 +26,61 @@
 
 Linux / macOS 将命令中的 `.\gradlew.bat` 替换为 `bash ./gradlew`。在 PR 中写明实际执行的检查及未执行的原因。纯文档修改检查内容和链接即可，无须新增测试或运行构建。
 
+## APK 发布
+
+当前版本为 **v1.3**：`versionName = "1.3"`，`versionCode = 4`。每次发版必须同时提升 `versionName` 和 `versionCode`，Git 标签必须为 `v` 加上本次 `versionName`，例如 `1.3` 对应 `v1.3`。后续版本使用新的版本号和标签，已发布的标签不重复使用。
+
+[.github/workflows/android.yml](.github/workflows/android.yml) 在 `main` 分支推送和 PR 时生成测试用 artifact；推送 `v*` 标签时自动构建签名 release APK 并发布 GitHub Release。发布附件固定为 `ziya-island.apk` 和记录 APK SHA-256 校验值的 `SHA256SUMS.txt`。
+
+- 最新发布入口：<https://github.com/edgeo/ziya-island/releases/latest>
+- 固定 APK 下载地址：<https://github.com/edgeo/ziya-island/releases/latest/download/ziya-island.apk>
+
+家长设置的“下载应用更新”入口使用固定 APK 下载地址，用户下载后点击 APK，按 Android 提示确认覆盖安装。相同包名与同一签名证书保证后续版本可覆盖安装并保留学习进度。内容包更新负责汉字、故事和插图内容，应用功能与版本升级通过 APK 交付。GitHub 在部分网络环境下可能需要代理。
+
+### 签名配置
+
+维护者在仓库的 **Settings → Secrets and variables → Actions** 中配置以下 Secrets：
+
+| Secret | 用途 |
+| --- | --- |
+| `ZIYA_SIGNING_KEYSTORE_BASE64` | 历史 keystore 文件的 Base64 内容 |
+| `ZIYA_SIGNING_STORE_PASSWORD` | keystore 密码 |
+| `ZIYA_SIGNING_KEY_ALIAS` | 签名密钥别名 |
+| `ZIYA_SIGNING_KEY_PASSWORD` | 签名密钥密码 |
+
+工作流将 Base64 内容还原为 keystore 文件，并通过环境变量 `ZIYA_SIGNING_STORE_FILE` 将文件路径传给 Gradle。Gradle 签名还读取 `ZIYA_SIGNING_STORE_PASSWORD`、`ZIYA_SIGNING_KEY_ALIAS` 和 `ZIYA_SIGNING_KEY_PASSWORD`；`ZIYA_SIGNING_KEYSTORE_BASE64` 用于 CI 传递文件内容。本地签名构建同样设置上述文件路径、密码和别名环境变量后，执行 `.\gradlew.bat :app:assembleRelease`。
+
+为兼容已有安装，当前正式 release 构建沿用历史证书（原 debug certificate）签名，后续版本继续保持同一证书和包名。签名密钥文件、Base64 内容和密码保存在本地或仓库 Secrets 中，不提交到 Git。
+
+如需在 CI 构建中启用现有在线内容更新，在仓库 Actions Variables 中设置公开变量 `ZIYA_CONTENT_MANIFEST_URL` 为完整 HTTPS 内容清单地址。工作流通过 `-PziyaContentManifestUrl` 传给 Gradle，无需向 GitHub 上传 `.env` 或 R2 凭证；留空时使用内置离线课程。
+
+### 发布命令
+
+先将版本修改合入 `main` 并确认该分支构建通过，再创建标签。以下 PowerShell 示例仅用于首次发布 **v1.3 / versionCode 4**；若标签已存在，命令会停止，应按下一版本流程发布：
+
+```powershell
+git switch main
+git pull --ff-only origin main
+git fetch --tags origin
+if (git tag --list v1.3) { throw 'v1.3 已存在，请提升版本并使用新标签。' }
+git tag v1.3
+git push origin v1.3
+```
+
+以后发版先同时提升两个版本值，例如下一版改为 `versionName = "1.4"`、`versionCode = 5`，合入 `main` 后执行以下命令。每次将 `$releaseTag` 改为与本次 `versionName` 一致的新标签：
+
+```powershell
+$releaseTag = 'v1.4'
+git switch main
+git pull --ff-only origin main
+git fetch --tags origin
+if (git tag --list $releaseTag) { throw "$releaseTag 已存在，请提升版本并使用新标签。" }
+git tag $releaseTag
+git push origin $releaseTag
+```
+
+标签推送后，在 Actions 中确认发布流程成功，并在 Release 中检查 `ziya-island.apk` 和 `SHA256SUMS.txt`。最新版链接随新 Release 更新，无须修改下载地址。
+
 ## 许可与素材来源
 
 提交贡献表示你有权提供这些材料，并同意将贡献的原创代码、文档、自有课程与插画，以及生成音频按本项目的 [MIT 许可证](LICENSE) 发布。

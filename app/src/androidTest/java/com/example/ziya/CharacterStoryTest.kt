@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CharacterStoryTest {
     @get:Rule val compose = createComposeRule()
+    // Ambient loops never reach Compose idleness; this test relies on waitForIdle().
+    @Before fun disableAmbientMotion() { KidMotion.ambientEnabled = false }
     private val entry = Entry("测", "cè", listOf("测试"), "测试故事。", "life")
     private val story = StoryContent("meaning", "book", listOf("第一段", "第二段", "第三段"), durationMs = 3000)
     private val requests = mutableListOf<Pair<String, (Boolean) -> Unit>>()

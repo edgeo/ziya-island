@@ -117,6 +117,8 @@ fun StrokePractice(
     var demoIndex by remember(char) { mutableIntStateOf(0) }
     var demoFraction by remember(char) { mutableFloatStateOf(0f) }
     var feedback by remember(char) { mutableStateOf("从圆点出发，沿箭头写。") }
+    // Bumped once per accepted stroke so the burst replays; the shell gate is unaffected.
+    var burst by remember(char) { mutableIntStateOf(0) }
     // Explicit restarts clear the canvas before the shell is told to close its completion gate.
     // Persisted `traced` records stay untouched here; that state belongs to the shell.
     fun resetProgress(status: String) {
@@ -166,12 +168,15 @@ fun StrokePractice(
     }
     val green = Color(0xFF34765A)
     val orange = Color(0xFFE29A50)
+    val finished = phase == "complete"
+    val burstProgress = rememberBurstProgress(active = burst > 0, durationMillis = if (finished) 1000 else 650)
     BoxWithConstraints(modifier.background(Color(0xFFFAFBF5), RoundedCornerShape(24.dp)).padding(12.dp)) {
         // Reserve space for status + buttons. Never crop a square into a short rectangle.
         val availableHeight = if (constraints.hasBoundedHeight) (maxHeight - 182.dp).coerceAtLeast(1.dp) else 320.dp
         val side = minOf(maxWidth, availableHeight, 320.dp)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("一笔一画，跟着写「$char」", color = Color(0xFF173F31), style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.size(side)) {
             Canvas(Modifier.size(side).testTag("stroke-canvas")
                 .background(Color.White, RoundedCornerShape(16.dp))
                 .border(1.dp, Color(0xFFDCE5D8), RoundedCornerShape(16.dp))
@@ -220,6 +225,7 @@ fun StrokePractice(
                                 StrokeMatcher.matches(samples, target)
                             ) {
                                 completed++
+                                burst++
                                 feedback = if (completed == strokes.size) "一笔一画，写完啦！" else "真棒！找下一个圆点。"
                                 if (completed == strokes.size && !reported) { reported = true; completeCallback() }
                             } else if (!invalid) feedback = "再试试：一根手指，沿箭头写。"
@@ -276,7 +282,10 @@ fun StrokePractice(
                 }
                 line(ink, green, 18f * s)
             }
-            Text("已跟写 $completed 笔，共 $total 笔", Modifier.testTag("stroke-progress").semantics {
+            // Sparks ride above the grid and stay out of the accessibility tree.
+            KidSparkBurst(progress = burstProgress, modifier = Modifier.matchParentSize())
+            }
+            Text("已跟写 $completed 笔，共 $total 笔", Modifier.kidPop(trigger = burst).testTag("stroke-progress").semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(completed.toFloat(), 0f..max(1, total).toFloat(), max(0, total - 1))
             }, color = green)
             Text(when {

@@ -1,0 +1,19 @@
+# Python 3.13, Windows x64 CPU; use a separate environment from Kokoro.
+# From the repository root, install the CPU wheels first:
+# python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0 torchaudio==2.10.0
+# python -m pip install -r tools/audio/requirements-qwen3.txt
+qwen-tts==0.1.1
+transformers==4.57.3
+accelerate==1.12.0
+torch==2.10.0
+torchaudio==2.10.0
+numpy==2.2.6
+soundfile==0.13.1
+imageio-ffmpeg==0.6.0
+
+# Remaining direct dependencies declared by qwen-tts 0.1.1.
+librosa==0.11.0
+onnxruntime==1.23.2
+einops==0.8.1
+gradio==6.3.0
+sox==1.5.0
