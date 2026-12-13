@@ -7,6 +7,16 @@
 
 当前版本为 **v1.4**（`versionName = "1.4"`，`versionCode = 5`）。下方“最新版”链接始终指向最近已发布的版本。
 
+## 界面预览
+
+以下截图取自 **v1.4**，使用 Android 17（API 37）平板模拟器，横屏逻辑尺寸为 **1280 × 800 dp**。展示数据为演示进度。
+
+| | |
+| --- | --- |
+| **首页**<br>[<img src="docs/screenshots/home.png" width="480" alt="字芽岛 v1.4 首页平板横屏截图">](docs/screenshots/home.png)<br>查看当日汉字与学习入口。 | **故事识字**<br>[<img src="docs/screenshots/story.png" width="480" alt="字芽岛 v1.4 故事识字平板横屏截图">](docs/screenshots/story.png)<br>通过插画和故事认识汉字。 |
+| **看图选字**<br>[<img src="docs/screenshots/picture.png" width="480" alt="字芽岛 v1.4 看图选字平板横屏截图">](docs/screenshots/picture.png)<br>根据图片选择对应汉字。 | **笔顺跟写**<br>[<img src="docs/screenshots/writing.png" width="480" alt="字芽岛 v1.4 笔顺跟写平板横屏截图">](docs/screenshots/writing.png)<br>在田字格中按笔顺跟写。 |
+| **字卡复习**<br>[<img src="docs/screenshots/review.png" width="480" alt="字芽岛 v1.4 字卡复习平板横屏截图">](docs/screenshots/review.png)<br>浏览已学汉字的复习字卡。 | **家长设置**<br>[<img src="docs/screenshots/settings.png" width="480" alt="字芽岛 v1.4 家长设置平板横屏截图">](docs/screenshots/settings.png)<br>查看家长设置与学习选项。 |
+
 ## 安装与应用更新
 
 - [GitHub Releases 最新版与发布说明](https://github.com/edgeo/ziya-island/releases/latest)
