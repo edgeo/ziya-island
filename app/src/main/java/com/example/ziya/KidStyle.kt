@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -89,6 +90,7 @@ internal val KidHanziFont = FontFamily.Serif
  * buttons and the stage so the page still fills the screen instead of huddling in a corner.
  */
 internal data class KidMetrics(
+    val phonePortrait: Boolean,
     val hanzi: TextUnit,
     val optionHanzi: TextUnit,
     val stage: Dp,
@@ -103,7 +105,9 @@ internal fun kidMetrics(widthDp: Int, heightDp: Int): KidMetrics {
     // Use the available viewport: lesson bars leave less height in landscape.
     val tablet = widthDp >= 600 && heightDp >= 600
     val large = widthDp >= 840 && heightDp >= 700
+    val phonePortrait = widthDp < 600 && widthDp < heightDp
     return KidMetrics(
+        phonePortrait = phonePortrait,
         hanzi = when {
             large -> 220.sp
             tablet -> 190.sp
@@ -115,21 +119,25 @@ internal fun kidMetrics(widthDp: Int, heightDp: Int): KidMetrics {
             else -> 64.sp
         },
         stage = when {
+            phonePortrait -> 200.dp
             large -> 300.dp
             tablet -> 260.dp
             else -> 220.dp
         },
         buttonHeight = when {
+            phonePortrait -> 72.dp
             large -> 120.dp
             tablet -> 108.dp
             else -> 88.dp
         },
         buttonText = when {
+            phonePortrait -> 22.sp
             large -> 30.sp
             tablet -> 27.sp
             else -> 24.sp
         },
         speaker = when {
+            phonePortrait -> 68.dp
             large -> 120.dp
             tablet -> 108.dp
             else -> 88.dp
@@ -139,7 +147,11 @@ internal fun kidMetrics(widthDp: Int, heightDp: Int): KidMetrics {
             widthDp >= 600 -> 600.dp
             else -> 520.dp
         },
-        gap = if (tablet) 24.dp else 16.dp,
+        gap = when {
+            phonePortrait -> 12.dp
+            tablet -> 24.dp
+            else -> 16.dp
+        },
     )
 }
 
@@ -229,7 +241,7 @@ internal fun KidBackdrop(modifier: Modifier = Modifier) {
     })
 }
 
-/** The single primary action of a screen. Never smaller than 80dp tall. */
+/** Wide primary action or one of two side-by-side actions on a phone. */
 @Composable
 internal fun KidBigButton(
     label: String,
@@ -244,6 +256,7 @@ internal fun KidBigButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val compact = height < 80.dp
     Box(
         modifier = modifier
             .then(if (enabled) Modifier.kidBreathe(peak = 1.03f, periodMillis = 1700) else Modifier)
@@ -262,6 +275,7 @@ internal fun KidBigButton(
                     spotColor = (if (gold) KidGoldDark else KidGreenDark).copy(alpha = 0.38f))
                 .then(if (tag != null) Modifier.testTag(tag) else Modifier),
             shape = KidButtonShape,
+            contentPadding = if (compact) PaddingValues(8.dp) else ButtonDefaults.ContentPadding,
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (gold) KidGold else KidGreen,
                 contentColor = if (gold) KidGreenDark else Color.White,
@@ -271,7 +285,7 @@ internal fun KidBigButton(
         ) {
             if (icon != null) {
                 ZiyaIcon(icon, modifier = Modifier.size(textSize.value.dp * 1.5f))
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(if (compact) 6.dp else 12.dp))
             }
             Text(label, fontSize = textSize, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
         }

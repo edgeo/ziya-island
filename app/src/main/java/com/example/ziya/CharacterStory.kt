@@ -200,7 +200,15 @@ fun CharacterStory(
         }
         val content = loadedStory
         val caption = content?.frames?.get(frame).orEmpty()
-        val stageHeight = if (LocalConfiguration.current.screenHeightDp < 640) 170.dp else 190.dp
+        val configuration = LocalConfiguration.current
+        val compactKid = kid && configuration.screenWidthDp < 600 &&
+            configuration.screenWidthDp < configuration.screenHeightDp
+        val controlSize = when {
+            compactKid -> 52.dp
+            kid -> 72.dp
+            else -> 48.dp
+        }
+        val stageHeight = if (!compactKid && configuration.screenHeightDp < 640) 170.dp else 190.dp
         fun selectFrame(index: Int) {
             stopPlayback()
             frame = index
@@ -231,7 +239,7 @@ fun CharacterStory(
                                 playing = true
                             }
                         },
-                        modifier = Modifier.size(if (kid) 72.dp else 48.dp).semantics {
+                        modifier = Modifier.size(controlSize).semantics {
                             contentDescription = if (playing) "暂停" else "播放"
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = StoryGreen),
@@ -246,7 +254,7 @@ fun CharacterStory(
                         finished = false
                         manualPose = false
                         playing = true
-                    }, modifier = Modifier.size(if (kid) 72.dp else 48.dp).semantics { contentDescription = "重播" },
+                    }, modifier = Modifier.size(controlSize).semantics { contentDescription = "重播" },
                         colors = ButtonDefaults.textButtonColors(contentColor = StoryGreen)) {
                         ZiyaIcon(ZiyaGlyph.Replay, contentDescription = null)
                     }
@@ -276,7 +284,7 @@ fun CharacterStory(
                         val selected = frame == index
                         Box(
                             Modifier
-                                .size(if (kid) 72.dp else 48.dp)
+                                .size(controlSize)
                                 .clickable(enabled = enabled && content != null, role = Role.Button) { selectFrame(index) }
                                 .testTag("story-dot-${index + 1}")
                                 .semantics {

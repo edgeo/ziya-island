@@ -6,17 +6,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -109,8 +118,9 @@ class KidLandscapeTest {
         val spoken = mutableListOf<String>()
         var starts = 0
         var homes = 0
+        var memoryGames = 0
         launch(600.dp) {
-            KidReviewScreen(reviewEntries, { spoken.add(it) }, { starts++ }, { homes++ })
+            KidReviewScreen(reviewEntries, { spoken.add(it) }, { starts++ }, { homes++ }, { memoryGames++ })
         }
 
         fullyInside(compose.onNodeWithText("我的字卡", useUnmergedTree = true))
@@ -118,15 +128,167 @@ class KidLandscapeTest {
         completeReviewCard(reviewEntries.first())
         fullyInside(node("kid-review-start"))
         fullyInside(node("kid-review-home"))
+        fullyInside(node("kid-review-memory"))
 
         node("review-card-${reviewEntries.first().char}").performClick()
+        node("review-heard-count").assertTextContains("1/12", substring = true)
+        node("review-card-${reviewEntries.first().char}")
+            .assertContentDescriptionEquals("${reviewEntries.first().char} 已点亮，再听一次")
         node("kid-review-start").assertIsEnabled().performClick()
         node("kid-review-home").assertIsEnabled().performClick()
+        node("kid-review-memory").assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(listOf(reviewEntries.first().char), spoken)
             assertEquals(1, starts)
             assertEquals(1, homes)
+            assertEquals(1, memoryGames)
         }
+    }
+
+    @Test fun memoryGame_mismatchMatchReplayAndCloseWorkInTabletLandscape() {
+        val entries = reviewEntries.take(3)
+        val spoken = mutableListOf<String>()
+        var stops = 0
+        var closes = 0
+        compose.mainClock.autoAdvance = false
+        launch(600.dp) {
+            KidMemoryGame(
+                entries,
+                onSpeak = { spoken.add(it) },
+                onStopSpeech = { stops++ },
+                onClose = { closes++ },
+                shuffleCards = { it },
+            )
+        }
+
+        fun card(index: Int) = node("memory-card-$index")
+        fun tap(index: Int) {
+            card(index).performClick()
+            compose.mainClock.advanceTimeByFrame()
+        }
+        fun description(index: Int): String = card(index).fetchSemanticsNode().config[
+            SemanticsProperties.ContentDescription
+        ].joinToString()
+        fun hidden(index: Int) = description(index).contains("未翻开")
+        val cardIndices = 0 until entries.size * 2
+
+        tap(0)
+        tap(1)
+        card(2).assertIsNotEnabled()
+        assertTrue("Third card should remain hidden during mismatch", hidden(2))
+        compose.mainClock.advanceTimeBy(850)
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("Mismatched cards should hide after the timeout", hidden(0) && hidden(1))
+
+        listOf(0 to 3, 1 to 4, 2 to 5).forEach { (first, second) ->
+            tap(first)
+            tap(second)
+            assertTrue("Matching cards should stay face up", description(first).contains("已配对") && description(second).contains("已配对"))
+        }
+        node("memory-complete").assertIsDisplayed()
+        node("memory-matches").assertTextEquals("3 / 3 对")
+        assertTrue("Tapping cards should read their characters", spoken.containsAll(entries.map { it.char }))
+
+        node("memory-replay").assertIsEnabled().performClick()
+        compose.mainClock.advanceTimeByFrame()
+        node("memory-matches").assertTextEquals("0 / 3 对")
+        assertTrue("Replay should hide every card", cardIndices.all(::hidden))
+        node("memory-close").assertIsEnabled().performClick()
+        compose.runOnIdle { assertTrue(stops >= 1); assertEquals(1, closes) }
+    }
+
+    @Test fun memoryGameAndReviewMarks_surviveSavedStateRestore_withoutLearnedProgress() {
+        val restoration = StateRestorationTester(compose)
+        val entries = reviewEntries.take(3)
+        restoration.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalKidAmbient provides false, LocalKidReduced provides true) {
+                    var memoryOpen by rememberSaveable { mutableStateOf(false) }
+                    Box(Modifier.size(1280.dp, 600.dp)) {
+                        KidReviewScreen(entries, {}, {}, {}, onPlayMemory = { memoryOpen = true })
+                        if (memoryOpen) {
+                            KidMemoryGame(
+                                entries,
+                                onSpeak = {},
+                                onStopSpeech = {},
+                                onClose = { memoryOpen = false },
+                                shuffleCards = { it },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        node("review-card-${entries.first().char}").performClick()
+        val litDescription = node("review-card-${entries.first().char}")
+            .fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
+        assertTrue("The review card should light before saving", litDescription.contains("已点亮"))
+        val litCount = node("review-heard-count").fetchSemanticsNode().config[
+            SemanticsProperties.Text
+        ].joinToString { it.text }
+        assertTrue("The lit counter should increment before saving", litCount.contains("1/3"))
+        node("kid-review-memory").performClick()
+        node("memory-card-0").performClick()
+        node("memory-card-3").performClick()
+        node("memory-card-1").performClick()
+        node("memory-matches").assertTextEquals("1 / 3 对")
+        node("memory-card-1").assertContentDescriptionEquals("第 2 张，月，已翻开")
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+
+        assertEquals(litDescription, node("review-card-${entries.first().char}")
+            .fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first())
+        assertEquals(litCount, node("review-heard-count").fetchSemanticsNode().config[
+            SemanticsProperties.Text
+        ].joinToString { it.text })
+        node("memory-matches").assertTextEquals("1 / 3 对")
+        node("memory-card-0").assertContentDescriptionEquals("第 1 张，日，已配对")
+        node("memory-card-1").assertContentDescriptionEquals("第 2 张，月，已翻开")
+    }
+
+    @Test fun adventureRoute_marksOnlyKnownAndTracedCharactersAsLearned() {
+        val journey = Journey(0, 3, reviewEntries.take(3), reviewEntries.first(), false, false, 1)
+        val progress = Progress(known = setOf("日", "月"), traced = setOf("月", "山"))
+        val spoken = mutableListOf<String>()
+        launch(600.dp) {
+            KidAdventureRoute(journey, progress, { spoken.add(it) }, {})
+        }
+
+        node("adventure-stop-日").assertContentDescriptionEquals("日，正在学习")
+        node("adventure-stop-月").assertContentDescriptionEquals("月，已经学会")
+        node("adventure-stop-山").assertContentDescriptionEquals("山，即将学习")
+        listOf("日", "月", "山").forEach { node("adventure-stop-$it").performClick() }
+        compose.runOnIdle { assertEquals(listOf("日", "月", "山"), spoken) }
+    }
+
+    @Test fun home_showsExpeditionStopsAndMainActionsInTabletLandscape() {
+        val journey = Journey(0, 3, reviewEntries.take(3), reviewEntries.first(), false, false, 1)
+        var starts = 0
+        var reviews = 0
+        launch(600.dp) {
+            KidHomeScreen(
+                entries = reviewEntries,
+                progress = Progress(stars = 2),
+                journey = journey,
+                onStart = { starts++ },
+                onReview = { reviews++ },
+                onSpeak = {},
+                onPlayMemory = {},
+            )
+        }
+
+        fullyInside(node("kid-adventure-route"), node("kid-home-card"))
+        listOf("日", "月", "山").forEach { fullyInside(node("adventure-stop-$it"), node("kid-adventure-route")) }
+        fullyInside(node("kid-home-char"))
+        fullyInside(node("kid-home-speak"))
+        fullyInside(node("kid-home-start"))
+        fullyInside(node("kid-home-memory").assertIsEnabled())
+        fullyInside(node("kid-home-review"))
+        node("kid-home-start").assertIsEnabled().performClick()
+        node("kid-home-review").assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(1, starts); assertEquals(0, reviews) }
     }
 
     @Test fun review_moreCards_areReachableByGridScroll() {
@@ -138,7 +300,7 @@ class KidLandscapeTest {
         ).map { (char, pinyin) -> Entry(char, pinyin, listOf(char), "认识汉字$char。", "nature") }
         val spoken = mutableListOf<String>()
         launch(600.dp) {
-            KidReviewScreen(learned, { spoken.add(it) }, {}, {})
+            KidReviewScreen(learned, { spoken.add(it) }, {}, {}, {})
         }
 
         node("review-card-${learned.last().char}").assertIsNotDisplayed()

@@ -33,8 +33,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,10 +67,7 @@ internal object KidPrompts {
     const val Retry = "没关系，再试一次。"
 }
 
-/**
- * Home: one big character to meet today, one big button to start, one big button to review.
- * Nothing here needs reading.
- */
+/** Today's character, the station map and the child's play options. */
 @Composable
 fun KidHomeScreen(
     entries: List<Entry>,
@@ -76,6 +76,7 @@ fun KidHomeScreen(
     onStart: () -> Unit,
     onReview: () -> Unit,
     onSpeak: (String) -> Unit,
+    onPlayMemory: () -> Unit,
 ) {
     val learned = entries.filter { it.char in progress.known && it.char in progress.traced }
     val next = journey.next
@@ -95,16 +96,23 @@ fun KidHomeScreen(
         val reduced = systemAnimationsDisabled(LocalContext.current)
         CompositionLocalProvider(LocalKidReduced provides reduced) {
             KidBackdrop(modifier = Modifier.matchParentSize())
-            // Wide windows (tablet, unfolded phone) put the character beside the buttons so both
-            // stay on one screen; a tall phone stacks them. Either way nothing needs scrolling.
             val wide = maxWidth > maxHeight
             val m = kidMetrics(maxWidth.value.toInt(), maxHeight.value.toInt())
+            val shortWide = wide && maxHeight < 700.dp
+            val stackedCompact = !wide && maxHeight < 1200.dp
+            val gap = if (stackedCompact) minOf(16.dp, m.gap) else m.gap
+            val compactRoute = shortWide || (m.phonePortrait && maxHeight < 700.dp)
+            val bunnySize = when {
+                m.phonePortrait -> 80.dp
+                shortWide || stackedCompact -> 96.dp
+                else -> 130.dp
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(m.gap),
+                verticalArrangement = Arrangement.spacedBy(gap),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
@@ -143,32 +151,34 @@ fun KidHomeScreen(
                 }
 
                 val characterCard = @Composable {
-                    KidCard(modifier = Modifier.kidEntrance().testTag("kid-home-card")) {
-                        if (next != null) {
+                    KidCard(
+                        modifier = Modifier.testTag("kid-home-card"),
+                    ) {
+                        KidAdventureRoute(journey, progress, onSpeak, onStart, compact = compactRoute)
+                        if (next != null && m.phonePortrait) {
+                            PhoneReading(next, m, onSpeak, home = true)
+                        } else if (next != null) {
                             Text(next.pinyin, color = KidGreen, fontSize = m.buttonText,
                                 fontWeight = FontWeight.Bold)
-                            KidHanzi(next.char, m.hanzi,
+                            KidHanzi(next.char, if (shortWide) 144.sp else m.hanzi,
                                 modifier = Modifier.kidFloat().testTag("kid-home-char"))
                             Text(next.words.firstOrNull().orEmpty(), color = KidMuted,
                                 fontSize = m.buttonText * 0.85f,
                                 fontWeight = FontWeight.Bold)
+                            KidSpeakerButton(
+                                onClick = { onSpeak(next.char) },
+                                tag = "kid-home-speak",
+                                description = "听今天的字",
+                                size = if (shortWide) 80.dp else m.speaker,
+                            )
                         } else {
                             ZiyaIcon(
                                 if (journey.readyForReview) ZiyaGlyph.Chest else ZiyaGlyph.Flower,
                                 modifier = Modifier.size(120.dp),
                                 tint = KidGold,
                             )
-                            Text(if (journey.readyForReview) "开宝箱" else "去花园", color = KidGreenDark,
+                            Text(if (journey.readyForReview) "挑战后开宝箱" else "再逛一次字芽岛", color = KidGreenDark,
                                 fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                        // The speaker only exists when there is a character to hear.
-                        if (next != null) {
-                            KidSpeakerButton(
-                                onClick = { onSpeak(next.char) },
-                                tag = "kid-home-speak",
-                                description = "听今天的字",
-                                size = m.speaker,
-                            )
                         }
                     }
                 }
@@ -176,27 +186,25 @@ fun KidHomeScreen(
                 val actions = @Composable {
                     Column(
                         modifier = Modifier.fillMaxWidth().kidEntrance(index = 1),
-                        verticalArrangement = Arrangement.spacedBy(m.gap),
+                        verticalArrangement = Arrangement.spacedBy(gap),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(painterResource(R.drawable.reading_bunny), contentDescription = null,
+                                modifier = Modifier.size(bunnySize).kidFloat())
+                            Text(if (next != null) "一起去找「${next.char}」吧！" else "一起去开宝箱吧！",
+                                fontSize = m.buttonText, fontWeight = FontWeight.ExtraBold, color = KidGreenDark)
+                        }
                         KidBigButton(startLabel, onStart, icon = ZiyaGlyph.Play, tag = "kid-home-start",
                             height = m.buttonHeight, textSize = m.buttonText)
-                        KidBigButton(
-                            label = "复习",
-                            onClick = onReview,
-                            enabled = learned.isNotEmpty(),
-                            icon = ZiyaGlyph.Replay,
-                            gold = true,
-                            tag = "kid-home-review",
-                            height = m.buttonHeight,
-                            textSize = m.buttonText,
-                        )
-                        Text(
-                            text = if (learned.isEmpty()) "还没有学过的字" else "已学 ${learned.size} 个字",
-                            color = KidMuted,
-                            fontSize = m.buttonText * 0.8f,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            KidBigButton("翻翻乐", onPlayMemory, Modifier.weight(1f),
+                                icon = ZiyaGlyph.Puzzle, gold = true, tag = "kid-home-memory",
+                                height = m.buttonHeight, textSize = m.buttonText * 0.9f)
+                            KidBigButton("复习字卡", onReview, Modifier.weight(1f),
+                                enabled = learned.isNotEmpty(), icon = ZiyaGlyph.Cards, tag = "kid-home-review",
+                                height = m.buttonHeight, textSize = m.buttonText * 0.9f)
+                        }
                     }
                 }
 
@@ -212,7 +220,7 @@ fun KidHomeScreen(
                 } else {
                     Column(
                         modifier = Modifier.widthIn(max = m.contentWidth).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(m.gap),
+                        verticalArrangement = Arrangement.spacedBy(gap),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         characterCard()
@@ -221,6 +229,30 @@ fun KidHomeScreen(
                 }
             }
             KidAmbientLeaves(modifier = Modifier.matchParentSize())
+        }
+    }
+}
+
+@Composable
+private fun PhoneReading(entry: Entry, m: KidMetrics, onSpeak: (String) -> Unit, home: Boolean) {
+    val tag = if (home) "kid-home" else "kid-learn"
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        KidHanzi(entry.char, m.hanzi, Modifier.weight(1.15f).kidFloat().testTag("$tag-char"))
+        Column(
+            Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(entry.pinyin, color = KidGreen, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (home) entry.words.firstOrNull().orEmpty() else entry.meaning,
+                color = KidMuted, fontSize = if (home) 22.sp else 17.sp, lineHeight = 23.sp,
+                textAlign = TextAlign.Center, fontWeight = if (home) FontWeight.Bold else FontWeight.Normal,
+            )
+            KidSpeakerButton(
+                onClick = { onSpeak(entry.char) }, size = m.speaker, tag = "$tag-speak",
+                description = if (home) "听今天的字" else "再听一遍 ${entry.char}",
+            )
         }
     }
 }
@@ -267,6 +299,10 @@ fun KidLearnScreen(
             }
             val character = @Composable {
                 KidCard {
+                    if (m.phonePortrait) {
+                        PhoneReading(entry, m, onSpeak, home = false)
+                        return@KidCard
+                    }
                     Text(entry.pinyin, color = KidGreen, fontSize = m.buttonText,
                         fontWeight = FontWeight.Bold)
                     KidHanzi(entry.char, m.hanzi,
@@ -328,6 +364,7 @@ fun KidQuestionScreen(
     onSelect: (String) -> Unit,
     onSpeak: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showStarReward: Boolean = true,
 ) {
     val context = LocalContext.current
     // The scene is resolved from the story that owns the answer, so a picture question can
@@ -429,8 +466,13 @@ fun KidQuestionScreen(
                 ) {
                     // The hint sits above the tiles: the footer button never covers it.
                     when {
-                        solved -> KidHintBar("答对啦！", icon = ZiyaGlyph.Star, tag = "kid-question-solved",
-                            textSize = m.buttonText * 0.9f)
+                        solved -> KidHintBar(
+                            if (showStarReward) "找到「${question.answer.char}」啦！小芽给你一颗星"
+                            else "找到「${question.answer.char}」啦！小芽真开心",
+                            icon = if (showStarReward) ZiyaGlyph.Star else ZiyaGlyph.Check,
+                            tag = "kid-question-solved",
+                            textSize = m.buttonText * 0.9f,
+                        )
                         lastWrong != null -> KidHintBar(
                             text = if (isPicture) {
                                 val word = lastWrong.words.firstOrNull { it.isNotBlank() }
@@ -440,8 +482,11 @@ fun KidQuestionScreen(
                             tag = "kid-question-hint",
                             textSize = m.buttonText * 0.9f,
                         )
-                        else -> Text("点一个汉字", color = KidMuted, fontSize = m.buttonText * 0.85f,
-                            fontWeight = FontWeight.Bold)
+                        else -> Text(
+                            if (isPicture) "帮小芽找到图里的字朋友" else "小芽听到声音啦，帮忙找到字朋友",
+                            color = KidMuted, fontSize = m.buttonText * 0.85f,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val tileWidth = (maxWidth - 12.dp * (question.options.size - 1)) / question.options.size
@@ -545,20 +590,17 @@ internal fun KidChoiceTile(
             .padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        KidHanzi(
-            option.char,
-            if (correct) hanziSize * 1.12f else hanziSize,
-            modifier = Modifier.kidFloat(amplitude = 4.dp),
-            color = if (wrong) KidGoldDark else KidInk,
-        )
-        if (correct) {
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(option.pinyin, color = KidGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (correct || wrong) Spacer(Modifier.height(28.dp))
+            KidHanzi(
+                option.char, hanziSize,
+                modifier = Modifier.kidFloat(amplitude = 4.dp),
+                color = if (wrong) KidGoldDark else KidInk,
+            )
+            if (correct) {
+                Text(option.pinyin, color = KidGreen, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
                 option.words.firstOrNull()?.let {
-                    Text(it, color = KidMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(it, color = KidMuted, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -706,6 +748,7 @@ fun KidReviewScreen(
     onSpeak: (String) -> Unit,
     onStartReview: () -> Unit,
     onHome: () -> Unit,
+    onPlayMemory: () -> Unit,
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -717,6 +760,10 @@ fun KidReviewScreen(
             KidBackdrop(modifier = Modifier.matchParentSize())
             val m = kidMetrics(maxWidth.value.toInt(), maxHeight.value.toInt())
             val wide = maxWidth > maxHeight
+            var heardChars by rememberSaveable(learned, stateSaver = listSaver<Set<String>, String>(
+                save = { it.toList() },
+                restore = { it.toSet() },
+            )) { mutableStateOf(emptySet<String>()) }
             Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(m.gap),
@@ -725,11 +772,16 @@ fun KidReviewScreen(
                     modifier = Modifier.fillMaxWidth().kidEntrance(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("我的字卡", color = KidGreenDark, fontSize = m.buttonText * 1.15f,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.semantics {
-                            contentDescription = "我的字卡，已学 ${learned.size} 个字"
-                        })
+                    Column {
+                        Text("我的字卡", color = KidGreenDark, fontSize = m.buttonText * 1.15f,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.semantics {
+                                contentDescription = "我的字卡，已学 ${learned.size} 个字"
+                            })
+                        Text("听听字朋友，点亮小星星 ${heardChars.size}/${learned.size}",
+                            color = KidMuted, fontSize = m.buttonText * 0.62f,
+                            fontWeight = FontWeight.Bold, modifier = Modifier.testTag("review-heard-count"))
+                    }
                     Spacer(Modifier.weight(1f))
                     Text("已学 ${learned.size} 个", color = KidMuted, fontSize = m.buttonText * 0.75f,
                         fontWeight = FontWeight.Bold)
@@ -750,21 +802,29 @@ fun KidReviewScreen(
                     }
                 } else {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 160.dp),
+                        columns = GridCells.Adaptive(minSize = if (m.phonePortrait) 136.dp else 160.dp),
                         modifier = Modifier.weight(1f).testTag("review-grid"),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         itemsIndexed(learned, key = { _, item -> item.char }) { index, entry ->
+                            val lit = entry.char in heardChars
                             Column(
                                 modifier = Modifier
-                                    .kidEntrance(index = index, staggerMillis = 45)
+                                    .kidEntrance(index = index.coerceAtMost(6), staggerMillis = 45)
+                                    .kidPop(trigger = if (lit) 1 else 0)
                                     .heightIn(min = 176.dp)
                                     .clip(KidCardShape)
-                                    .background(KidPaper)
-                                    .border(2.dp, KidGreenLine, KidCardShape)
-                                    .kidTappable(onClick = { onSpeak(entry.char) })
-                                    .semantics { contentDescription = "听 ${entry.char} 的读音" }
+                                    .background(if (lit) KidGoldSoft else KidPaper)
+                                    .border(if (lit) 3.dp else 2.dp, if (lit) KidGold else KidGreenLine, KidCardShape)
+                                    .kidTappable(onClick = {
+                                        heardChars = heardChars + entry.char
+                                        onSpeak(entry.char)
+                                    })
+                                    .semantics {
+                                        contentDescription = if (lit) "${entry.char} 已点亮，再听一次"
+                                            else "听 ${entry.char} 的读音并点亮"
+                                    }
                                     .testTag("review-card-${entry.char}")
                                     .padding(8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -775,9 +835,12 @@ fun KidReviewScreen(
                                     modifier = Modifier.testTag("review-pinyin-${entry.char}"))
                                 KidHanzi(entry.char, m.optionHanzi,
                                     modifier = Modifier.testTag("review-hanzi-${entry.char}"))
-                                ZiyaIcon(ZiyaGlyph.Speaker,
-                                    modifier = Modifier.size(m.buttonText.value.dp).testTag("review-speaker-${entry.char}"),
-                                    tint = KidGreen)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    ZiyaIcon(ZiyaGlyph.Speaker,
+                                        modifier = Modifier.size(m.buttonText.value.dp).testTag("review-speaker-${entry.char}"),
+                                        tint = if (lit) KidGoldDark else KidGreen)
+                                    if (lit) ZiyaIcon(ZiyaGlyph.Star, modifier = Modifier.size(m.buttonText.value.dp), tint = KidGoldDark)
+                                }
                             }
                         }
                     }
@@ -798,12 +861,24 @@ fun KidReviewScreen(
                     KidBigButton("回首页", onHome, icon = ZiyaGlyph.Island, tag = "kid-review-home",
                         height = m.buttonHeight, textSize = m.buttonText)
                 }
+                val memory = @Composable {
+                    KidBigButton("翻翻乐", onPlayMemory, enabled = learned.isNotEmpty(),
+                        icon = ZiyaGlyph.Puzzle, gold = true,
+                        tag = "kid-review-memory", height = m.buttonHeight, textSize = m.buttonText)
+                }
                 if (wide) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(m.gap),
                     ) {
                         Box(Modifier.weight(1f)) { startReview() }
+                        Box(Modifier.weight(1f)) { memory() }
+                        Box(Modifier.weight(1f)) { home() }
+                    }
+                } else if (m.phonePortrait) {
+                    startReview()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.gap)) {
+                        Box(Modifier.weight(1f)) { memory() }
                         Box(Modifier.weight(1f)) { home() }
                     }
                 } else {
@@ -812,6 +887,7 @@ fun KidReviewScreen(
                         verticalArrangement = Arrangement.spacedBy(m.gap),
                     ) {
                         startReview()
+                        memory()
                         home()
                     }
                 }

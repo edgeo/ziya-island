@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -55,7 +56,6 @@ private enum class GameRoute {
 }
 
 private class GameUiState {
-    val route = mutableStateOf(GameRoute.Today)
     val session = mutableStateOf<PlaySession?>(null)
     var serial = 0
 }
@@ -102,9 +102,13 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
     // Shared by stories and collection rewards, without changing the progress schema.
     var reducedMotion by rememberSaveable { mutableStateOf(false) }
     val uiState = remember { GameUiState() }
-    var page by uiState.route
+    var page by rememberSaveable(stateSaver = androidx.compose.runtime.saveable.Saver<GameRoute, Boolean>(
+        save = { it == GameRoute.KidCards },
+        restore = { if (it) GameRoute.KidCards else GameRoute.Today },
+    )) { mutableStateOf(GameRoute.Today) }
     var session by uiState.session
     var parentOpen by remember { mutableStateOf(false) }
+    var memoryGameOpen by rememberSaveable { mutableStateOf(false) }
     var exitOpen by remember { mutableStateOf(false) }
     var foreground by remember { mutableStateOf(true) }
     var pauseRevision by remember { mutableIntStateOf(0) }
@@ -153,9 +157,9 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
     LaunchedEffect(Unit) { checkContent(false) }
     // Never replace story/question inputs during a lesson, challenge, or its reward screen.
     // Any other page (child home, review, or a parent page) may apply the update.
-    LaunchedEffect(pendingContent, page, foreground) {
+    LaunchedEffect(pendingContent, page, foreground, memoryGameOpen) {
         val snapshot = pendingContent
-        if (snapshot != null && foreground && page !in setOf(
+        if (snapshot != null && foreground && !memoryGameOpen && page !in setOf(
                 GameRoute.Lesson, GameRoute.Review, GameRoute.Reward, GameRoute.Treasure,
             )
         ) {
@@ -215,9 +219,14 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
     fun speak(text: String) { if (isActive()) voice.speak(text, store.progress.sound) }
     fun home(destination: GameRoute = GameRoute.Today) {
         voice.stop()
+        memoryGameOpen = false
         exitOpen = false
         session = null
         page = destination
+    }
+    fun openMemoryGame() {
+        voice.stop()
+        memoryGameOpen = true
     }
     fun requestExit() {
         voice.stop()
@@ -382,18 +391,21 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
     }
     val kidHome = page.isMainDestination
     val parentMode = page.isParentDestination
+    val narrow = LocalConfiguration.current.screenWidthDp < 600
     val systemReduced = systemAnimationsDisabled(context)
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
+            val iconModifier = if (narrow) Modifier.size(52.dp) else Modifier
+            val verticalPadding = if (narrow) 4.dp else 8.dp
             if (kidHome) {
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = verticalPadding),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -401,6 +413,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                         icon = if (page == GameRoute.Today) ZiyaGlyph.Settings else ZiyaGlyph.ArrowBack,
                         description = if (page == GameRoute.Today) "家长设置" else "回首页",
                         onClick = { if (page == GameRoute.Today) { voice.stop(); parentOpen = true } else home() },
+                        modifier = iconModifier,
                         tag = if (page == GameRoute.Today) "kid-settings" else "kid-back",
                     )
                     Spacer(Modifier.weight(1f))
@@ -408,6 +421,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                         icon = if (progress.sound) ZiyaGlyph.Speaker else ZiyaGlyph.Muted,
                         description = if (progress.sound) "关闭声音" else "开启声音",
                         onClick = { voice.stop(); save(store.progress.copy(sound = !store.progress.sound)) },
+                        modifier = iconModifier,
                         tag = "kid-sound",
                     )
                 }
@@ -451,12 +465,13 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                 }
             } else {
                 Surface(color = KidCream) {
-                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp, vertical = verticalPadding)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             KidIconButton(
                                 icon = ZiyaGlyph.ArrowBack,
                                 description = "返回",
                                 onClick = { requestExit() },
+                                modifier = iconModifier,
                                 tag = "kid-back",
                             )
                             Spacer(Modifier.weight(1f))
@@ -481,6 +496,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
         bottomBar = {
             if (page == GameRoute.Lesson || page == GameRoute.Review) {
                 val s = session
+                val buttonHeight = if (narrow) 68.dp else 88.dp
                 KidFooter {
                     if (page == GameRoute.Lesson) {
                         KidBigButton(
@@ -490,6 +506,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                                 else -> "收下字卡"
                             },
                             onClick = { if (s?.step == 3) finishLesson() else nextStep() },
+                            height = buttonHeight,
                             enabled = active && s != null &&
                                 (s.step == 0 || s.step in 1..2 && s.solved || s.step == 3 && s.writingComplete),
                             icon = if (s?.step == 3) ZiyaGlyph.Cards else ZiyaGlyph.ArrowForward,
@@ -499,6 +516,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                         KidBigButton(
                             label = if (s?.index == s?.questions?.lastIndex) "收获" else "下一题",
                             onClick = { nextQuestion() },
+                            height = buttonHeight,
                             enabled = active && s?.solved == true,
                             icon = if (s?.index == s?.questions?.lastIndex) ZiyaGlyph.Chest else ZiyaGlyph.ArrowForward,
                             tag = "review-next",
@@ -519,12 +537,14 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                         onStart = { continueJourney() },
                         onReview = { home(GameRoute.KidCards) },
                         onSpeak = { speak(it) },
+                        onPlayMemory = ::openMemoryGame,
                     )
                     GameRoute.KidCards -> KidReviewScreen(
                         learned = learned,
                         onSpeak = { speak(it) },
                         onStartReview = { startRound(learned.shuffled().take(5), "mixed") },
                         onHome = { home() },
+                        onPlayMemory = ::openMemoryGame,
                     )
                     GameRoute.Explore -> AdventureScreen(entries, progress, journey, { continueJourney() }, { beginLesson(it) })
                     GameRoute.Practice -> PracticeScreen(learned,
@@ -563,6 +583,7 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                                         },
                                         onSpeak = { speak(it) },
                                         modifier = Modifier.testTag("lesson-step-${s.step + 1}"),
+                                        showStarReward = false,
                                     )
                                 }
                                 else -> BoxWithConstraints(
@@ -571,7 +592,17 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                                     val wide = maxWidth > maxHeight
                                     val writingHeight = (maxHeight - 24.dp).coerceAtLeast(360.dp)
                                     val card = @Composable {
-                                        KidCard {
+                                        if (narrow) {
+                                            Row(
+                                                Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                KidHanzi(entry.char, 56.sp)
+                                                Text(entry.pinyin, color = KidGreen, fontSize = 24.sp,
+                                                    fontWeight = FontWeight.Bold)
+                                            }
+                                        } else KidCard {
                                             Text(entry.pinyin, color = KidGreen, fontSize = 26.sp,
                                                 fontWeight = FontWeight.Bold)
                                             KidHanzi(entry.char, if (wide) 120.sp else 150.sp)
@@ -595,8 +626,8 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
                                     }
                                     Column(
                                         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                            .padding(horizontal = 20.dp, vertical = if (narrow) 4.dp else 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 16.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         if (wide) {
@@ -649,6 +680,17 @@ private fun LoadedGameApp(store: GameStore, repository: ContentRepository) {
             }
         }
         }
+    }
+    if (memoryGameOpen && kidHome) {
+        KidMemoryGame(
+            learned = if (page == GameRoute.Today && learned.size < 3) learned + journey.batch else learned,
+            onSpeak = ::speak,
+            onStopSpeech = { voice.stop() },
+            onClose = {
+                voice.stop()
+                memoryGameOpen = false
+            },
+        )
     }
     if (exitOpen) AlertDialog(
         onDismissRequest = { exitOpen = false }, title = { Text(if (page == GameRoute.Treasure) "宝箱还没打开呢" else "想休息一下吗？") },

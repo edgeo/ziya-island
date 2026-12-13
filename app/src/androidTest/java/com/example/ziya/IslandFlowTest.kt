@@ -2,9 +2,12 @@ package com.example.ziya
 
 import android.os.Build
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.unit.toSize
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -30,6 +33,9 @@ class IslandFlowTest {
     @Before fun disableAmbientMotion() { KidMotion.ambientEnabled = false }
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
+    private val portraitPhone get() = context.resources.configuration.run {
+        screenWidthDp < 600 && screenHeightDp >= 820
+    }
     private fun store() = GameStore(context)
 
     @Test
@@ -78,8 +84,7 @@ class IslandFlowTest {
         val strokes = listOf("日", "月", "山").associateWith(::assetMedians)
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.waitForIdle()
-            tag("kid-home").assertExists()
+            waitForHome("日")
             tag("kid-home-review").assertIsNotEnabled()
 
             listOf("日", "月", "山").forEachIndexed { index, char ->
@@ -93,12 +98,16 @@ class IslandFlowTest {
                 assertEquals(0, saved.progress.reviewedThrough)
                 assertEquals(learned, saved.progress.dailyChars)
                 assertEquals(1, saved.progress.streak)
-                tag("reward-home").performScrollTo().performClick()
+                assertPhoneLayout("kid-done", "reward-home")
+                visibleTag("reward-home").performClick()
                 tag("kid-home").assertExists()
                 tag("kid-home-review").assertIsEnabled()
                 // The review page lists exactly the characters learned so far.
                 tag("kid-home-review").performClick()
                 tag("kid-review").assertExists()
+                assertPhoneLayout("kid-review", "kid-review-start", "kid-review-memory", "kid-review-home")
+                assertPhoneLayout("review-grid", "review-card-$char", "review-pinyin-$char",
+                    "review-hanzi-$char", "review-speaker-$char")
                 learned.forEach { tag("review-card-$it").assertExists() }
                 tag("kid-review-home").performClick()
                 tag("kid-home").assertExists()
@@ -137,15 +146,51 @@ class IslandFlowTest {
             val persisted = store().progress
             // Recreate the real MainActivity, not setContent or an in-memory store replacement.
             scenario.recreate()
-            compose.waitForIdle()
-            tag("kid-home").assertExists()
-            tag("kid-home-char").assertExists()
-            assertEquals(persisted, store().progress)
-            assertEquals(2, store().journey().chapter)
+            waitForHome("水")
+            val restored = store()
+            assertEquals(persisted, restored.progress)
+            val journey = restored.journey()
+            assertEquals(2, journey.chapter)
+            assertEquals("水", journey.next?.char)
             tag("kid-home-start").assertIsEnabled().performClick()
             tag("lesson-step-1").assertExists()
             assertEquals("水", store().progress.lastChar)
         }
+    }
+
+    private fun waitForHome(expectedChar: String) {
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("kid-home").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        tag("kid-home").assertExists()
+        tag("kid-home-char").assertTextEquals(expectedChar)
+        assertPhoneLayout("kid-home", "kid-home-char", "kid-home-speak", "kid-home-start",
+            "kid-home-memory", "kid-home-review")
+    }
+
+    private fun visibleTag(value: String) = if (portraitPhone) tag(value) else tag(value).performScrollTo()
+
+    private fun assertPhoneLayout(viewportTag: String, vararg contentTags: String) {
+        if (!portraitPhone) return
+        val viewport = tag(viewportTag).fetchSemanticsNode().boundsInRoot
+        contentTags.forEach { value ->
+            val node = compose.onNodeWithTag(value, useUnmergedTree = true).fetchSemanticsNode()
+            val bounds = Rect(node.positionInRoot, node.size.toSize())
+            val visible = viewport.intersect(node.boundsInRoot)
+            assertTrue("$value $bounds must be fully visible in $viewportTag $viewport, visible=$visible",
+                !visible.isEmpty && bounds.left >= visible.left - .5f && bounds.top >= visible.top - .5f &&
+                    bounds.right <= visible.right + .5f && bounds.bottom <= visible.bottom + .5f)
+        }
+    }
+
+    private fun assertPhoneChoices(viewportTag: String): Array<String> {
+        if (!portraitPhone) return emptyArray()
+        val options = compose.onAllNodes(SemanticsMatcher("choice options") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("choice-option-") == true
+        }).fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }.toTypedArray()
+        assertTrue("Expected choices in $viewportTag", options.isNotEmpty())
+        assertPhoneLayout(viewportTag, *options)
+        return options
     }
 
     private fun finishLesson(char: String, medians: List<List<Offset>>, rejectBadInput: Boolean) {
@@ -156,10 +201,12 @@ class IslandFlowTest {
         // Child mode hides captions and the motion switch: nothing on this page has to be read.
         compose.onAllNodesWithText("减少动态效果").assertCountEquals(0)
         tag("kid-learn-char").assertExists()
-        tag("kid-learn-speak").performScrollTo().assertIsDisplayed()
+        assertPhoneLayout("lesson-step-1", "story-dot-3", "kid-learn-char", "kid-learn-speak")
+        visibleTag("kid-learn-speak").assertIsDisplayed()
         tag("lesson-next").assertIsEnabled().performClick()
         tag("lesson-step-2").assertExists()
         if (rejectBadInput) {
+            assertPhoneChoices("lesson-step-2")
             // A wrong tap only marks the tile and explains it; nothing is deducted and the
             // child may retry, so the lesson cannot advance yet.
             val wrong = compose.onAllNodes(
@@ -169,25 +216,26 @@ class IslandFlowTest {
                 ?: error("First listening question needs a distractor to verify retry")
             val wrongChar = wrong.config[SemanticsProperties.ContentDescription].single()
                 .removePrefix("选择汉字 ").trim()
-            tag("choice-option-$wrongChar").performScrollTo().performClick()
+            visibleTag("choice-option-$wrongChar").performClick()
             tag("kid-question-hint").assertExists()
             // The tried tile stays marked and cannot be tapped again.
             tag("choice-option-$wrongChar").assertIsNotEnabled()
             tag("lesson-next").assertIsNotEnabled()
             assertTrue(store().progress.known.isEmpty())
         }
-        answerChoice(char)
+        answerChoice(char, "lesson-step-2")
         tag("lesson-next").assertIsEnabled().performClick()
         tag("lesson-step-3").assertExists()
         tag("lesson-next").assertIsNotEnabled()
-        answerChoice(char)
+        answerChoice(char, "lesson-step-3")
         tag("lesson-next").assertIsEnabled().performClick()
         tag("lesson-step-4").assertExists()
         val collect = tag("lesson-next")
         collect.assertIsNotEnabled()
-        tag("stroke-canvas").performScrollTo()
         waitStroke("tracing", 0, round = 1)
-        tag("stroke-canvas").assert(SemanticsMatcher.expectValue(StrokeTotalKey, medians.size))
+        assertPhoneLayout("lesson-step-4", "stroke-canvas", "stroke-progress", "stroke-status",
+            "stroke-demo", "stroke-replay", "stroke-audio")
+        visibleTag("stroke-canvas").assert(SemanticsMatcher.expectValue(StrokeTotalKey, medians.size))
         if (rejectBadInput) {
             tag("stroke-canvas").performTouchInput { click(center) }
             waitStroke("tracing", 0, round = 1)
@@ -220,10 +268,11 @@ class IslandFlowTest {
         tag("reward-new-friend").assertContentDescriptionEquals("认识了新朋友")
     }
 
-    private fun answerChoice(char: String) {
-        tag("choice-option-$char").performScrollTo().performClick()
+    private fun answerChoice(char: String, viewportTag: String) {
+        val options = assertPhoneChoices(viewportTag)
+        visibleTag("choice-option-$char").performClick()
         tag("kid-question-solved").assertExists()
-        tag("lesson-next").assertIsEnabled()
+        assertPhoneLayout(viewportTag, *options)
     }
 
     /** Answers whichever of the given characters is offered, and returns it. */
@@ -231,8 +280,7 @@ class IslandFlowTest {
         val offered = candidates.firstOrNull { char ->
             compose.onAllNodesWithTag("choice-option-$char").fetchSemanticsNodes().isNotEmpty()
         } ?: error("None of $candidates is offered as an option")
-        tag("choice-option-$offered").performScrollTo().performClick()
-        tag("kid-question-solved").assertExists()
+        answerChoice(offered, "review-question")
         return offered
     }
 
@@ -250,7 +298,7 @@ class IslandFlowTest {
 
     /** Exact inverse of StrokePractice.kt pointerInput: no completion semantics actions. */
     private fun traceMedian(median: List<Offset>) {
-        tag("stroke-canvas").performScrollTo().performTouchInput {
+        visibleTag("stroke-canvas").performTouchInput {
             val scale = width * .85f / 1024f
             val pad = width * .075f
             fun screen(point: Offset) = Offset(pad + point.x * scale, pad + (900f - point.y) * scale)
