@@ -37,6 +37,11 @@ fun ZiyaIcon(
         val stroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
             fun path(block: Path.() -> Unit) = drawPath(Path().apply(block), tint, style = stroke)
+            fun shadedPath(block: Path.() -> Unit) {
+                val shape = Path().apply(block)
+                drawPath(shape, tint, alpha = 0.2f)
+                drawPath(shape, tint, style = stroke)
+            }
             fun line(x: Float, y: Float, x2: Float, y2: Float) =
                 drawLine(tint, Offset(x, y), Offset(x2, y2), 1.8f, StrokeCap.Round)
             fun circle(x: Float, y: Float, r: Float) = drawCircle(tint, r, Offset(x, y), style = stroke)
@@ -48,8 +53,18 @@ fun ZiyaIcon(
                     path { moveTo(3f, 22f); lineTo(15f, 10f); moveTo(9f, 16f); lineTo(9f, 11f) }
                 }
                 ZiyaGlyph.Flower -> {
-                    for (p in listOf(Offset(12f, 5f), Offset(18f, 9f), Offset(16f, 15f), Offset(8f, 15f), Offset(6f, 9f))) circle(p.x, p.y, 3.5f)
-                    circle(12f, 10f, 2.5f); line(12f, 18f, 12f, 22f); line(12f, 21f, 17f, 18f)
+                    shadedPath {
+                        moveTo(8.8f, 5.7f)
+                        cubicTo(8.5f, 0.5f, 15.5f, 0.5f, 15.2f, 5.7f)
+                        cubicTo(20f, 3.8f, 22.2f, 10.5f, 17.1f, 11.7f)
+                        cubicTo(20.4f, 15.7f, 14.7f, 19.7f, 12f, 15.4f)
+                        cubicTo(9.3f, 19.7f, 3.6f, 15.7f, 6.9f, 11.7f)
+                        cubicTo(1.8f, 10.5f, 4f, 3.8f, 8.8f, 5.7f)
+                        close()
+                    }
+                    drawCircle(tint, 2f, Offset(12f, 9.7f))
+                    line(12f, 15.4f, 12f, 22f)
+                    path { moveTo(12f, 22f); quadraticTo(16f, 22f, 18f, 19.5f) }
                 }
                 ZiyaGlyph.Lock -> {
                     box(5f, 10f, 14f, 11f)
@@ -57,26 +72,63 @@ fun ZiyaIcon(
                     line(12f, 15f, 12f, 17f)
                 }
                 ZiyaGlyph.Chest -> {
-                    box(3f, 6f, 18f, 15f); line(3f, 12f, 21f, 12f); box(10f, 10f, 4f, 5f)
-                    line(7f, 6f, 7f, 20f); line(17f, 6f, 17f, 20f)
+                    shadedPath {
+                        moveTo(2f, 11f); lineTo(2f, 10f)
+                        quadraticTo(2f, 4f, 8f, 4f); lineTo(16f, 4f)
+                        quadraticTo(22f, 4f, 22f, 10f); lineTo(22f, 11f)
+                        lineTo(15f, 11f); lineTo(15f, 9.5f); lineTo(9f, 9.5f); lineTo(9f, 11f)
+                        close()
+                    }
+                    path {
+                        moveTo(3f, 11f); lineTo(3f, 18f); quadraticTo(3f, 20.5f, 5.5f, 20.5f)
+                        lineTo(18.5f, 20.5f); quadraticTo(21f, 20.5f, 21f, 18f); lineTo(21f, 11f)
+                        moveTo(9f, 11f); lineTo(9f, 14f); quadraticTo(12f, 18f, 15f, 14f); lineTo(15f, 11f)
+                    }
+                    drawCircle(tint, 1f, Offset(12f, 12.5f))
                 }
                 ZiyaGlyph.Ear -> path {
-                    moveTo(7f, 9f); cubicTo(7f, 0f, 21f, 1f, 20f, 10f)
-                    cubicTo(20f, 14f, 15f, 15f, 14f, 19f); cubicTo(12f, 24f, 6f, 21f, 7f, 17f)
-                    moveTo(11f, 10f); cubicTo(10f, 5f, 17f, 5f, 16f, 10f); lineTo(13f, 13f)
+                    moveTo(7f, 9f); cubicTo(7f, 0f, 21.5f, 0f, 21.5f, 9f)
+                    cubicTo(21.5f, 14f, 17.5f, 14f, 16f, 18.5f)
+                    cubicTo(14.5f, 23.5f, 7.5f, 22.5f, 7.5f, 17f)
+                    moveTo(11f, 9.5f); cubicTo(11f, 5f, 17.5f, 5f, 17.5f, 9.5f)
+                    cubicTo(17.5f, 12f, 14f, 12.5f, 14f, 15f)
+                    moveTo(2.5f, 7f); quadraticTo(0.5f, 10.5f, 3f, 14f)
                 }
-                ZiyaGlyph.Puzzle -> path {
-                    moveTo(4f, 4f); lineTo(10f, 4f); cubicTo(8f, -1f, 17f, -1f, 15f, 4f)
-                    lineTo(20f, 4f); lineTo(20f, 10f); cubicTo(15f, 8f, 15f, 17f, 20f, 15f)
-                    lineTo(20f, 21f); lineTo(4f, 21f); lineTo(4f, 15f)
-                    cubicTo(9f, 17f, 9f, 8f, 4f, 10f); close()
+                ZiyaGlyph.Puzzle -> shadedPath {
+                    moveTo(5f, 6f); lineTo(8f, 6f)
+                    cubicTo(6f, 0f, 15f, 0f, 13f, 6f)
+                    lineTo(16f, 6f); quadraticTo(18f, 6f, 18f, 8f); lineTo(18f, 11f)
+                    cubicTo(24f, 9f, 24f, 18f, 18f, 16f)
+                    lineTo(18f, 19f); quadraticTo(18f, 21f, 16f, 21f); lineTo(13f, 21f)
+                    cubicTo(15f, 15f, 6f, 15f, 8f, 21f)
+                    lineTo(5f, 21f); quadraticTo(3f, 21f, 3f, 19f); lineTo(3f, 16f)
+                    cubicTo(9f, 18f, 9f, 9f, 3f, 11f)
+                    lineTo(3f, 8f); quadraticTo(3f, 6f, 5f, 6f); close()
                 }
-                ZiyaGlyph.Cards -> { box(3f, 3f, 14f, 16f); box(7f, 7f, 14f, 16f); line(11f, 12f, 17f, 12f); line(11f, 16f, 15f, 16f) }
+                ZiyaGlyph.Cards -> {
+                    path {
+                        moveTo(3f, 17f); lineTo(3f, 5f); quadraticTo(3f, 2f, 6f, 2f); lineTo(16f, 2f)
+                    }
+                    box(7f, 6f, 14f, 16f)
+                    line(10f, 12f, 18f, 12f); line(14f, 9.5f, 14f, 18.5f)
+                    path {
+                        moveTo(10f, 17f); quadraticTo(13f, 15f, 14f, 12f); quadraticTo(15f, 15f, 18f, 17f)
+                    }
+                }
                 ZiyaGlyph.Book -> {
                     path { moveTo(12f, 6f); quadraticTo(7f, 2f, 2f, 5f); lineTo(2f, 20f); quadraticTo(7f, 17f, 12f, 21f); quadraticTo(17f, 17f, 22f, 20f); lineTo(22f, 5f); quadraticTo(17f, 2f, 12f, 6f); lineTo(12f, 21f) }
                 }
                 ZiyaGlyph.Island -> {
-                    path { moveTo(2f, 18f); quadraticTo(12f, 10f, 22f, 18f); quadraticTo(12f, 25f, 2f, 18f); close(); moveTo(12f, 15f); quadraticTo(15f, 8f, 11f, 4f); moveTo(11f, 4f); quadraticTo(6f, 1f, 4f, 7f); quadraticTo(9f, 5f, 11f, 4f); quadraticTo(17f, 0f, 20f, 6f) }
+                    shadedPath {
+                        moveTo(12f, 11f); quadraticTo(12f, 3f, 21f, 3f)
+                        quadraticTo(21f, 11f, 12f, 11f)
+                        quadraticTo(4f, 11f, 4f, 5f); quadraticTo(12f, 5f, 12f, 11f); close()
+                    }
+                    line(12f, 11f, 12f, 15f)
+                    shadedPath {
+                        moveTo(2f, 19f); quadraticTo(12f, 11f, 22f, 19f)
+                        quadraticTo(12f, 24f, 2f, 19f); close()
+                    }
                 }
                 ZiyaGlyph.Pencil -> path { moveTo(4f, 16f); lineTo(16f, 4f); lineTo(20f, 8f); lineTo(8f, 20f); lineTo(3f, 21f); close(); moveTo(13f, 7f); lineTo(17f, 11f) }
                 ZiyaGlyph.Play -> path { moveTo(7f, 3f); lineTo(21f, 12f); lineTo(7f, 21f); close() }
